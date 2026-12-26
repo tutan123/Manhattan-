@@ -1,6 +1,27 @@
 # Missing assets and local builds
 
-For the static browser build, see the [web exporter](README.md#build-for-a-static-host). The public game can include 25 additional project audio, instrument and timing files. Its character, map and synthesized street effects match this checkout. The reference comparison below applies to the separate development edition.
+## What the Patch build adds
+
+[Manhattan on Patch](https://patch.gg/play/blendi/manhattan) uses 33 additional files in version 1.0.1. The Git checkout omits them. The previous browser release used 25 audio and timing files. These eight inputs restore the full character and street recordings. Paths below are relative to an authorized input folder outside Git.
+
+| Private input | Role in the finished game | Source and rebuild |
+| --- | --- | --- |
+| `data/tourerDriver.bin` | Nocturne control rig and six movement cycles | [Driver compiler](docs/people.md#optional-driver-and-bike-portrait) |
+| `data/tourerWardrobe.bin` | Fitted Boulevard figure, textures and the basis for the taxi outfit | [Production figure](docs/people.md#optional-driver-and-bike-portrait) |
+| `data/cycle-head.bin` | Cyclist’s fitted head and face in third person | [Cyclist compiler](docs/people.md#optional-driver-and-bike-portrait) |
+| `data/footwork.ogg` | 44 shoe contacts | [Sonniss rebuild](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
+| `data/streetscape.ogg` | 14 street and ambient cues | [Sonniss rebuild](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
+| `data/powertrain.ogg` | 20 engine and exhaust cues | [Sonniss rebuild](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
+| `data/coachwork.ogg` | 26 mechanical, door and impact cues | [Sonniss rebuild](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
+| `data/soundstage.json` | Timings and mix levels for those 104 cues | [Cue sheet assembly](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
+
+For an exact build, supply these and the other 25 files listed under `optional` in [tools/assets.json](tools/assets.json). From the repository root, run
+
+```sh
+node tools/web.cjs ../Manhattan-Full --full-game ../authorized
+```
+
+Only the finished game in `../Manhattan-Full/dist/` is for hosting. The exporter combines these eight inputs into the game's `data/street-life.bin`. The client reads that file during play. Packaging does not prevent extraction or confer reuse rights. Keep the raw recordings, private models, prepared inputs, built game files and build report out of Git. The `--sound` option alone leaves the fitted character and these recorded layers out. The `--reference` comparison below is for a separate development edition.
 
 **You can play the source edition without finding any files.** Start in the folder containing `server.cjs`. Use Node.js 24 and a desktop browser with WebGL 2. Run `node server.cjs 8876`, then open [Manhattan](http://127.0.0.1:8876/). The included map and city blocks work offline. No npm install, API key or sign-in is needed to play.
 
@@ -68,7 +89,7 @@ The ordinary builder puts `BUILD_ASSETS.json` next to `server.cjs`. This local r
 
 ## Reproduce the exact full game
 
-The ordinary build above uses the source edition’s map and artwork even if all 33 optional files are restored. A project maintainer who has separate permission for **all** of the original assets can assemble the matched reference game. This mode is intended for an authorized local master set. It cannot reconstruct a missing private master or grant access.
+This section is for the **private development edition**. To reproduce the published Patch game, use [the full web build](#what-the-patch-build-adds) instead. That build uses the source edition’s map and artwork with all 33 optional files restored. A project maintainer who has separate permission for **all** of the original assets can assemble the matched development game. This mode requires an authorized local master set. It cannot reconstruct a missing private master or grant access.
 
 1. Run `node tools/assets.cjs status --reference`. Find the two lists named `optional` and `reference` in `tools/assets.json`. The latter identifies the original files that differ between editions, including the matching scripts, graphics, packed city layers and notices.
 2. Keep the matching files under an external directory using those exact names and subfolders. Only use files the rights holders permit you to use for this purpose. Never copy them into the checkout. The original project must supply a matched set. Do not download files from a deployed copy.

@@ -12,6 +12,8 @@ Build recordings in a **private scratch copy** on which you have write access. T
 
 ## Footsteps, city streets, engines and collisions
 
+The full browser build synchronizes these four banks to gameplay. It combines them and their cue sheet with the character data in one game resource. The [full-game command](../MISSING_ASSETS.md#what-the-patch-build-adds) checks all eight files and the other 25 optional inputs before exporting. The MIT grant does not cover the underlying recordings. Do not distribute the banks as sound effects, sample packs or template assets, or grant permission to use the recordings for training AI models.
+
 The 104 cues in `footwork.ogg`, `streetscape.ogg`, `powertrain.ogg` and `coachwork.ogg` use the [Sonniss GameAudioGDC bundles](https://sonniss.com/gameaudiogdc/). A finished game can use synchronized effects under the applicable license. Supplying even edited effects as reusable sound files requires separate authorization. Keep the WAVs, edited banks and populated cue sheet out of source distributions. Check the [current terms](https://sonniss.com/gdc-bundle-license/) and the [terms on the download date](https://sonniss.com/gdc-bundle-license/previous-versions/).
 
 1. Install Python 3.10 or later with NumPy, Node.js 20 or later and FFmpeg with `libvorbis` on PATH. If needed, run `python -m pip install numpy` in a virtual environment.

@@ -848,8 +848,8 @@
     },
     {
       "name": "credits.html",
-      "bytes": 29014,
-      "sha256": "5c164bc66c7c502fc6de663439e3ad5377c63afface6010e9068c8fb3e9e4301"
+      "bytes": 29582,
+      "sha256": "280ef14d6668914d40c823d5bd08c29eec8990ea22cdb394ca98cb65d5ee1f18"
     },
     {
       "name": "crossing.js",
@@ -3353,7 +3353,7 @@
           "provider": "Sonniss GameAudioGDC",
           "terms": "https://sonniss.com/gdc-bundle-license/",
           "repository": "Exclude the effect banks and populated cue sheet. Keep raw and processed recordings outside the checkout.",
-          "finished": "Review the terms in effect at acquisition. Check that synchronized use and the actual delivery of accessible Ogg files and cue data are covered. Otherwise keep procedural sound."
+          "finished": "The full Patch game uses this layer only for synchronized gameplay. Confirm your rights under the applicable Sonniss terms and keep the original and edited banks out of the source tree and asset downloads."
         }
       }
     },
@@ -3526,7 +3526,7 @@
           "provider": "Nocturne and the original figure providers",
           "terms": "https://patch.gg/terms",
           "repository": "Exclude the original driver, clothing and head files. The procedural Manhattan player is built from code.",
-          "finished": "Verify the original author permits use outside Patch. For the wardrobe and bike portrait also verify the production model and texture licences for the actual game format."
+          "finished": "The original maker authorized game use of this file. For another project, check the rights to Nocturne and the model inputs separately. See docs/people.md."
         }
       }
     },
@@ -3687,7 +3687,7 @@
           "provider": "Sonniss GameAudioGDC",
           "terms": "https://sonniss.com/gdc-bundle-license/",
           "repository": "Exclude the effect banks and populated cue sheet. Keep raw and processed recordings outside the checkout.",
-          "finished": "Review the terms in effect at acquisition. Check that synchronized use and the actual delivery of accessible Ogg files and cue data are covered. Otherwise keep procedural sound."
+          "finished": "The full Patch game uses this layer only for synchronized gameplay. Confirm your rights under the applicable Sonniss terms and keep the original and edited banks out of the source tree and asset downloads."
         }
       }
     },
@@ -3772,7 +3772,7 @@
           "provider": "Sonniss GameAudioGDC",
           "terms": "https://sonniss.com/gdc-bundle-license/",
           "repository": "Exclude the effect banks and populated cue sheet. Keep raw and processed recordings outside the checkout.",
-          "finished": "Review the terms in effect at acquisition. Check that synchronized use and the actual delivery of accessible Ogg files and cue data are covered. Otherwise keep procedural sound."
+          "finished": "The full Patch game uses this layer only for synchronized gameplay. Confirm your rights under the applicable Sonniss terms and keep the original and edited banks out of the source tree and asset downloads."
         }
       }
     },
@@ -3953,7 +3953,7 @@
           "provider": "Sonniss GameAudioGDC",
           "terms": "https://sonniss.com/gdc-bundle-license/",
           "repository": "Exclude the effect banks and populated cue sheet. Keep raw and processed recordings outside the checkout.",
-          "finished": "Review the terms in effect at acquisition. Check that synchronized use and the actual delivery of accessible Ogg files and cue data are covered. Otherwise keep procedural sound."
+          "finished": "The full Patch game uses this layer only for synchronized gameplay. Confirm your rights under the applicable Sonniss terms and keep the original and edited banks out of the source tree and asset downloads."
         }
       }
     },
@@ -4018,7 +4018,7 @@
           "provider": "Sonniss GameAudioGDC",
           "terms": "https://sonniss.com/gdc-bundle-license/",
           "repository": "Exclude the effect banks and populated cue sheet. Keep raw and processed recordings outside the checkout.",
-          "finished": "Review the terms in effect at acquisition. Check that synchronized use and the actual delivery of accessible Ogg files and cue data are covered. Otherwise keep procedural sound."
+          "finished": "The full Patch game uses this layer only for synchronized gameplay. Confirm your rights under the applicable Sonniss terms and keep the original and edited banks out of the source tree and asset downloads."
         }
       }
     },
@@ -4169,7 +4169,7 @@
           "provider": "Nocturne and the original figure providers",
           "terms": "https://patch.gg/terms",
           "repository": "Exclude the original driver, clothing and head files. The procedural Manhattan player is built from code.",
-          "finished": "Verify the original author permits use outside Patch. For the wardrobe and bike portrait also verify the production model and texture licences for the actual game format."
+          "finished": "The original maker authorized game use of this file. For another project, check the rights to Nocturne and the model inputs separately. See docs/people.md."
         }
       }
     },
@@ -4191,7 +4191,7 @@
           "provider": "Nocturne and the original figure providers",
           "terms": "https://patch.gg/terms",
           "repository": "Exclude the original driver, clothing and head files. The procedural Manhattan player is built from code.",
-          "finished": "Verify the original author permits use outside Patch. For the wardrobe and bike portrait also verify the production model and texture licences for the actual game format."
+          "finished": "The original maker authorized game use of this file. For another project, check the rights to Nocturne and the model inputs separately. See docs/people.md."
         }
       }
     }
@@ -6457,8 +6457,8 @@
     },
     {
       "name": ".gitignore",
-      "bytes": 16428,
-      "sha256": "648e5424f142deca6ee0118d4cde86cdae11bd72de6d6026975dd54c454630d0"
+      "bytes": 16451,
+      "sha256": "03be50cc1c5f37d4dbdf709ebbe84827b2795f595be52d05563b458159871b9f"
     },
     {
       "name": "ASSET_NOTICES.json",
@@ -6472,18 +6472,18 @@
     },
     {
       "name": "MISSING_ASSETS.md",
-      "bytes": 19101,
-      "sha256": "a846d34ae311dec1eb22bf4d12be7fec5ccfd10f88cd6c563981df150b9979ea"
+      "bytes": 21265,
+      "sha256": "821343dd97b948bf2fcfc3972639b6841dae45e07fa4ba8842866ebf73e80210"
     },
     {
       "name": "NOTICES.md",
-      "bytes": 3012,
-      "sha256": "d400a10073e4294de9b578d087335c0091e260d3268cedb8cdb5da6ecb2b7377"
+      "bytes": 3468,
+      "sha256": "96d36300fbc7173a9501a3fa9f1666cb70877d7bd044b50a70692bedb8a87103"
     },
     {
       "name": "README.md",
-      "bytes": 5904,
-      "sha256": "46c1f87a6931e29e3b36a5e6f1b14c842e267d2208ec3b2223959034bfd8a164"
+      "bytes": 6382,
+      "sha256": "ee664bd61b9c967da4c813db825c560ffcb623652e8fc0c940361c48d4829146"
     },
     {
       "name": "docs/art.md",
@@ -6492,8 +6492,8 @@
     },
     {
       "name": "docs/audio.md",
-      "bytes": 10073,
-      "sha256": "a2dae88ff871b1aaf0a572d119e24a21642e46c56402eab85aae9a33559e9e97"
+      "bytes": 10570,
+      "sha256": "2294e149c37aec3f34636d3caf84b3a88b58c306db5d126ce93d8571745bb784"
     },
     {
       "name": "docs/city.md",
@@ -6502,8 +6502,8 @@
     },
     {
       "name": "docs/people.md",
-      "bytes": 8728,
-      "sha256": "9297a67e3316cfed90c842a6b1b1293a7b081bc2acc0f6c6cde075e196204aed"
+      "bytes": 9442,
+      "sha256": "d7b9e013004b3578a9ac3fecc1d00a701ce6a737589a6af140e3d804a89fa3d7"
     },
     {
       "name": "docs/registry.json",
@@ -6523,7 +6523,7 @@
     {
       "name": "patch.json",
       "bytes": 238,
-      "sha256": "137df4a82671bf3b913a69dabbff4fd48d4dcb539d9e1a1d37bb204c84c931f4"
+      "sha256": "5087aa573032899c69946c87c9d15e7fb83c0c17b6d38f3919bd2414a8a2c119"
     },
     {
       "name": "sources/artwork.cjs",
@@ -6681,9 +6681,14 @@
       "sha256": "109635b9c5393243b254f2f97665b5f15d8c0a55695fa4e5701d87c672099008"
     },
     {
+      "name": "tools/streetLife.cjs",
+      "bytes": 4464,
+      "sha256": "030c5888b90c657800d30fe59978bf0308389c0008eee1a5d1f36ce06b93bb75"
+    },
+    {
       "name": "tools/web.cjs",
-      "bytes": 13498,
-      "sha256": "a33ebbc6b8cd9f62d320e44851b93d14880ebfa81bfc4c2858679dd8f522a12a"
+      "bytes": 14831,
+      "sha256": "c514565a76110b155f715b98b9b5dd703690758d3865afa6e08e79dea3fde38d"
     },
     {
       "name": "tools/world.cjs",

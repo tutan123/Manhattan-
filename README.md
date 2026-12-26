@@ -30,7 +30,9 @@ node tools/web.cjs ../Manhattan-Web
 
 Serve the **contents of the resulting dist directory** at the root or under a path. The city runs entirely in the browser. The builder groups neighboring map tiles and scripts, compresses survey data and writes a file inventory beside the game. It needs no network, package installation or Patch login. The sample patch.json describes the original project. Use your own project identifier and version when preparing a fork.
 
-To add only the 25 matching voice, music, instrument, timing and activity files from an authorized local set, use `node tools/web.cjs ../Manhattan-Sound --sound ../authorized`. Keep the data subdirectory in the input folder. This command checks every selected file. Other optional assets stay excluded. The source edition works without them.
+The [full Patch game](https://patch.gg/play/blendi/manhattan) uses a fitted player, a detailed cyclist portrait, recorded engine and collision sounds, footsteps and street ambience. The source edition uses a procedural player and synthesized effects. All the code for loading those assets is here.
+
+To reproduce the full game from all 33 authorized external files, use `node tools/web.cjs ../Manhattan-Full --full-game ../authorized`. Keep the `data/` subdirectory in the input folder. The exporter checks each file and fails if any required input is absent or different. The [build-only asset list](MISSING_ASSETS.md#what-the-patch-build-adds) explains which files to supply. The optional `--sound ../authorized` variant adds just the 25 matching voice, music, instrument, timing and activity files from version 1.0.0.
 
 ## Rebuild a local game
 

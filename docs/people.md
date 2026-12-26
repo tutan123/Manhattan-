@@ -4,6 +4,8 @@ Run commands at the game root. Keep original figures, work files and source reco
 
 ## Optional driver and bike portrait
 
+The Patch game uses these three inputs with Blendi’s permission. The source checkout uses its own procedural player. Nocturne remains under its [Patch licence](https://patch.gg/terms). Its Boulevard figure was modeled from a project fashion study using [Meshy 7.5 through fal](https://fal.ai/models/meshy/v7.5/image-to-3d), then fitted and rigged by the project. The cycling portrait uses a fitted portion of that same figure. [Meshy’s usage guidance](https://help.meshy.ai/en/articles/16102098-can-i-use-meshy-assets-commercially) and [fal’s terms](https://fal.ai/legal/terms-of-service) apply to the original generation. For your own build you need rights to the underlying artwork and production inputs.
+
 | Path | What it adds | When disabled |
 | --- | --- | --- |
 | `data/tourerDriver.bin` | The original Nocturne control figure and its movements | The procedural Manhattan player takes its place. Walking, jumping and animated boarding still work. |
