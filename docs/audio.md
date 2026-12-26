@@ -6,6 +6,12 @@ The MIT license covers original game code and project-owned art, including the p
 
 Run `node server.cjs 8876` in the source edition. The checked-in `edition.js` tells the mixer which files are missing. Footsteps, engine, collision and horn sounds have procedural fallbacks. The same applies to menu effects. A spring, a switch contact and a short scrape produce six short cues directly in Web Audio. A compatible `ticket-press.ogg` replaces these automatically. The menu music independently requires `crossing-canal.ogg`. The game skips missing activity clips, announcements and passenger voices. No dummy cue sheet is needed.
 
+## Testing in an embedded player
+
+Version 1.0.2 uses the browser’s default output for both menu music and gameplay. Patch allows audio playback but restricts speaker selection in its embedded player. The earlier mixer started on a silent output and could fail when switching to the device. The frozen development reference retains that earlier mixer for reproducibility.
+
+Test the [embedded game](https://patch.gg/play/blendi/manhattan) from the title screen. Choose **Start exploring**, walk and listen for street ambience and footsteps. Press **M** to mute and press it again to restore sound. Pause and resume, then try the engine and horn. Check the city volume in the audio settings if only menu music is audible. A test of the game on its own domain can miss restrictions imposed by its host.
+
 ## Restoring audio
 
 Build recordings in a **private scratch copy** on which you have write access. Take only the resulting Ogg files and matching cue sheets from its `data/` folder. Keep the original archive and raw recordings elsewhere. From the source checkout use the [local build instructions](../MISSING_ASSETS.md). The tool can accept compatible recordings you created or licensed using `--local-audio`. Use only the event keys in `tools/assets.json`. Listen to each cue and check playback timing and volume after rebuilding.

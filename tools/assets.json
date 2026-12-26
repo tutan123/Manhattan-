@@ -3233,8 +3233,8 @@
     },
     {
       "name": "sound.js",
-      "bytes": 102672,
-      "sha256": "b5e802a2ad671701d9a84826f49dd985870f34f7752f3168227c4d4c94a0d246"
+      "bytes": 102020,
+      "sha256": "af68f55bdbc02e15ed27c72f43e4fe57d800da6c2dab2a062d5aec67faa00ac2"
     },
     {
       "name": "three.js",
@@ -6432,6 +6432,23 @@
       }
     },
     {
+      "name": "sound.js",
+      "bytes": 102672,
+      "sha256": "b5e802a2ad671701d9a84826f49dd985870f34f7752f3168227c4d4c94a0d246",
+      "restore": {
+        "feature": "Original development audio output",
+        "guide": "docs/audio.md#testing-in-an-embedded-player",
+        "how": "Use the 1.0.1 sound.js only to reproduce the frozen development reference. Keep the current mixer for embedded games.",
+        "needs": [],
+        "oneOf": [],
+        "referenceOnly": true,
+        "guides": [
+          "docs/audio.md#testing-in-an-embedded-player"
+        ],
+        "alternate": "Default browser audio output for embedded games"
+      }
+    },
+    {
       "name": "walk.js",
       "bytes": 93803,
       "sha256": "d3aec9051e26f3874986b29e4d8d135494f046223a2bf8b289de111a224bbf73",
@@ -6472,8 +6489,8 @@
     },
     {
       "name": "MISSING_ASSETS.md",
-      "bytes": 21265,
-      "sha256": "821343dd97b948bf2fcfc3972639b6841dae45e07fa4ba8842866ebf73e80210"
+      "bytes": 21254,
+      "sha256": "6be5164e9b9672ce6e980bcbaa8324f0a75b1e89497631adb1c47875b5e08e43"
     },
     {
       "name": "NOTICES.md",
@@ -6492,8 +6509,8 @@
     },
     {
       "name": "docs/audio.md",
-      "bytes": 10570,
-      "sha256": "2294e149c37aec3f34636d3caf84b3a88b58c306db5d126ce93d8571745bb784"
+      "bytes": 11372,
+      "sha256": "fbc71b9ecb0582308f092400aca2a2c9d2bc30e3bef970405c274093dfec63a3"
     },
     {
       "name": "docs/city.md",
@@ -6523,7 +6540,7 @@
     {
       "name": "patch.json",
       "bytes": 238,
-      "sha256": "5087aa573032899c69946c87c9d15e7fb83c0c17b6d38f3919bd2414a8a2c119"
+      "sha256": "c1ca523ce43ef5b5f1a2a26360cd219c38ebce0ff6e9d82267e993a49d7e180a"
     },
     {
       "name": "sources/artwork.cjs",

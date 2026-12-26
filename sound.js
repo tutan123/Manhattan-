@@ -769,15 +769,10 @@ function citySound(k){
    if(active&&ctx.state==='running'&&!k.flying&&Number.isFinite(rate)&&Number.isFinite(pan))
      hit('chime',.32,max(-1,min(1,pan)),max(.284,min(3.33,rate)))
  }
- let connecting
  function init(){
-    // On Chrome the first synchronous hardware query can occupy two or
-    // three frames. Start the graph on the silent clock at first input, then
-    // attach the default output asynchronously in the same user gesture.
-    if(typeof AudioContext.prototype.setSinkId==='function'){
-       try{ctx=new AudioContext({latencyHint:'interactive',sinkId:{type:'none'}})}catch{}
-    }
-    ctx??=new AudioContext({latencyHint:'interactive'})
+    // Patch embeds the game without speaker-selection permission. Use the
+    // browser's default output from the start, just as the title music does.
+    ctx=new AudioContext({latencyHint:'interactive'})
     const limiter=ctx.createDynamicsCompressor()
     limiter.threshold.value=-9;limiter.knee.value=4;limiter.ratio.value=8;limiter.attack.value=.008;limiter.release.value=.142
     // The compressor adds make-up gain. Keep headroom for simultaneous
@@ -2090,16 +2085,8 @@ function citySound(k){
     tails.gain.setTargetAtTime(1,now+.162,.138)
     ramp(master.gain,score?.68:.55,.168)
     if(k.bikeRide?.riding)prepareBell()
-    const resume=ctx.resume()
     warningAfter=max(warningAfter,now+2.4)
-    if(ctx.sinkId?.type==='none'&&!connecting){
-       connecting=ctx.setSinkId('').finally(()=>{connecting=null})
-    }
-    Promise.all([resume,connecting]).then(()=>{
-       // Switching from the silent clock can briefly suspend the context.
-       // A newer mute, page hide or map pause always takes precedence.
-       if(revision===id&&active&&ctx.state==='suspended')return ctx.resume()
-    }).catch(()=>{if(revision===id)failed()})
+    ctx.resume().catch(()=>{if(revision===id&&active)failed()})
  }
  document.addEventListener('visibilitychange',reconcile)
  window.addEventListener('pagehide',()=>{departed=true;reconcile()})

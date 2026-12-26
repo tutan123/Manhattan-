@@ -2,7 +2,7 @@
 
 ## What the Patch build adds
 
-[Manhattan on Patch](https://patch.gg/play/blendi/manhattan) uses 33 additional files in version 1.0.1. The Git checkout omits them. The previous browser release used 25 audio and timing files. These eight inputs restore the full character and street recordings. Paths below are relative to an authorized input folder outside Git.
+Since version 1.0.1, [Manhattan on Patch](https://patch.gg/play/blendi/manhattan) uses 33 additional files. The Git checkout omits them. Version 1.0.0 used 25 audio and timing files. These eight inputs restore the full character and street recordings. Paths below are relative to an authorized input folder outside Git.
 
 | Private input | Role in the finished game | Source and rebuild |
 | --- | --- | --- |
