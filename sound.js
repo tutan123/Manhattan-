@@ -794,6 +794,9 @@ function citySound(k){
        k.fareVoice=riderVoice.cue
     }
     room=gain(dry,1)
+    // Starting a swing after exploring reuses the already unlocked city
+    // compressor, reverb, mute state, and device. Never start a second mix.
+    k.swingMix={ctx,dry,room,active:()=>active&&!holding,get bank(){return score}}
     const streetTone=ctx.createBiquadFilter();streetTone.type='lowpass';streetTone.frequency.value=6800;streetTone.connect(dry)
     street=gain(streetTone,0);street.filter=streetTone
     // Two diffuse early reflections and low-passed feedback create short room

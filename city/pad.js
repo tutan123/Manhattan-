@@ -35,7 +35,7 @@
  const left={x:0,y:0},right={x:0,y:0},rested=new Uint8Array(4)
  let current=null,last=0,inputTime=0,axisX=0,axisY=0,navX=0,navY=0,block=true
  let latestRumble=0,padName='',deviceKind='xbox',prevPage=''
- let latched=false,hidden=false,locked=false,usingPad=false
+ let latched=false,hidden=false,locked=false,usingPad=false,reconnecting=false
  const keyNames={Space:' ',Enter:'Enter',NumpadEnter:'Enter',Comma:',',Period:'.',Slash:'/',Equal:'=',Minus:'-',ShiftLeft:'Shift',ShiftRight:'Shift',ControlLeft:'Control',ControlRight:'Control',AltLeft:'Alt',AltRight:'Alt'}
  function event(code,pressed){
    if(typeof code!=='string')return
@@ -68,9 +68,12 @@
    wanted.clear();flush()
    p.motion=false
    p.lx=p.ly=p.rx=p.ry=p.lt=p.rt=p.nav.x=p.nav.y=0
+   clearSwing()
  }
  function reset(){
    neutral()
+   swingButtons=stickGate=triggerGate=0
+   wasSwing=false
    old.fill(0);down.fill(0);times.fill(0);repeats.fill(0)
    axisX=axisY=navX=navY=0
    block=true
@@ -156,6 +159,92 @@
    hold,tap,click,cancel,focus,focusGrid,cycle,rumble,feedback:name=>window.CityHome?.tone(name),
    keyboard:input=>window.CityPadKeys?.show(input,p)
  }
+ // Kestrel reads this snapshot instead of polling another device or
+ // mapping the same buttons to walk/drive key events. Queue tap edges
+ // until the simulation consumes them, including on high-refresh screens
+ // where the browser can deliver several polls between simulation ticks.
+ let swingButtons=0,swingHeld=0,swingEdges=0,resumeLine=0,lastLoad=null
+ let stickGate=0,triggerGate=0,wasSwing=false
+ const swingTrigger=1<<7
+ const swingPad=p.kestrelPad={
+   active:false,get connected(){return p.connected},lx:0,ly:0,rx:0,ry:0,
+   down:i=>!!(swingHeld&(1<<i)),
+   take(i){
+     const bit=1<<i
+     if(!(swingEdges&bit))return false
+     swingEdges&=~bit
+     return true
+   }
+ }
+ function clearSwing(preserve=0){
+   if(!preserve)lastLoad=null
+   resumeLine=preserve
+   swingPad.active=false
+   swingPad.lx=swingPad.ly=swingPad.rx=swingPad.ry=0
+   swingHeld=swingEdges=0
+ }
+ function swingSample(g,playing){
+   const mode=p.k?.kestrel
+   // A trigger used to swing or zip is also the vertical axis in free
+   // flight. Check current analog travel here, including a partial pull
+   // below the swing threshold or a fresh pull on the exit frame.
+   if((wasSwing||p.active&&p.context==='swing')&&!mode?.active)
+     triggerGate=(p.lt?1<<6:0)|(p.rt?swingTrigger:0)
+   wasSwing=!!mode?.active
+   if(triggerGate){
+     if(!p.lt)triggerGate&=~(1<<6)
+     if(!p.rt)triggerGate&=~swingTrigger
+     if(triggerGate&(1<<6))p.lt=0
+     if(triggerGate&swingTrigger)p.rt=0
+   }
+   // Centre each menu stick independently. A held menu selection or
+   // map pan must not turn the rider or launch them off a roof.
+   const sticks=(p.lx||p.ly?1:0)|(p.rx||p.ry?2:0)
+   stickGate&=sticks
+   if(!playing&&p.active&&!p.motion&&p.context!=='swing')stickGate=sticks
+   let next=0
+   for(let i=0;i<8;i++){
+     const bit=1<<i,b=g.buttons[i]
+     // The triggers have a shorter pull than menu buttons. Hysteresis
+     // keeps pressure fluctuations from detaching a loaded line.
+     const threshold=(swingButtons&bit) ? .17 : .25
+     if(i<6 ? down[i] : b?.pressed||b?.value>threshold)next|=bit
+   }
+   const pressed=next&~swingButtons
+   swingButtons=next
+   if(!playing){
+     // A held line survives a pause. A release, a fresh press from the
+     // map, or a button used to close a dialog mustn't start a new action.
+     const sameRide=mode?.active&&!mode.busy&&p.active&&!p.k.arrival?.active
+     clearSwing(sameRide?(swingHeld|resumeLine)&next&swingTrigger:0)
+     // A dialog closed by this poll may resume the simulation before
+     // the next poll. Carry only the continuously held line that frame.
+     if(resumeLine&&where()==='swing'){
+       swingPad.active=true
+       swingHeld=resumeLine
+     }
+     return
+   }
+   swingHeld=next&(swingHeld|resumeLine|pressed)
+   swingEdges|=pressed
+   resumeLine=0
+   swingPad.active=true
+   swingPad.lx=stickGate&1?0:p.lx;swingPad.ly=stickGate&1?0:p.ly
+   swingPad.rx=stickGate&2?0:p.rx*config.sensitivity
+   swingPad.ry=stickGate&2?0:p.ry*config.sensitivity*(config.invertY?-1:1)
+   // Wait until a line actually takes weight. A missed cast and an
+   // unweighted release are silent at the motors.
+   const s=window.swing?.s
+   if(!s)return
+   const line=s.anchor,force=s.pull?.anchor===line?s.pull?.load||0:0
+   if(s.impact>6&&s.grounded){
+     rumble(Math.min(.62,s.impact/48),62)
+   }else if(line&&line!==lastLoad&&!s.aiming&&s.swingTime-(s.reachDelay||0)>.124&&
+     (s.tension>.54||force>29)){
+     lastLoad=line
+     rumble(.13+.25*Math.min(1,force/100),54)
+   }
+ }
  function changeActive(yes){
    if(yes===usingPad)return
    p.active=usingPad=yes
@@ -192,7 +281,8 @@
  window.addEventListener('pagehide',background)
  function removed(){
    if(!p.connected)return
-   const shouldPause=p.active&&p.motion&&p.context!=='photo'
+   reconnecting=p.active
+   const shouldPause=p.active&&(p.motion&&p.context!=='photo'||swingPad.active)
    changeActive(false);reset()
    current=null;p.connected=false;padName='';rested.fill(0)
    if(shouldPause)window.CityHome?.pause()
@@ -217,7 +307,12 @@
      // An idle pad left connected should not trap a second controller.
      if(!take)for(let i=0;i<16;i++)if(g.buttons[i]?.pressed){take=g;break}
    }
-   if(take&&take!==active&&(!active||!down.some(Boolean)))return take
+   // Polling can see a disconnect before the browser fires its event.
+   // Pause the lost session even if a spare pad remains in the array.
+   if(current&&!active)removed()
+   // A lightly loaded trigger can hold a swing below the normal button
+   // threshold, even while a dialog preserves its state.
+   if(take&&take!==active&&(!active||!swingHeld&&!resumeLine&&!down.some(Boolean)))return take
    return active||first
  }
  function sample(g,time){
@@ -229,7 +324,10 @@
      p.connected=true
      deviceKind=kindOf(g.id)
      padName=deviceKind==='ps'?'PlayStation':'Gamepad'
-     if(first&&!hidden)block=false
+     // The first-ever press activates input. After an unplug, a button
+     // held by a reconnecting or spare pad must not dismiss the pause.
+     if(first&&!hidden&&!reconnecting)block=false
+     reconnecting=false
      renderLabels()
    }
    current=g
@@ -254,6 +352,7 @@
    const magnitude=Math.max(Math.abs(left.x),Math.abs(left.y),Math.abs(right.x),Math.abs(right.y),lt,rt)
    const atRest=magnitude<.1&&!down.some(Boolean)
    if(block){
+     if(atRest)latched=false
      block=!atRest;neutral()
      return false
    }
@@ -433,6 +532,7 @@
    }
  }
  const up=[12,'KeyU','Activities'],mapKey=[8,'KeyG','Map'],menuKey=[9,null,'Pause']
+ const swingHere=[15,null,'Swing']
  const combined=[]
  function actions(){
    const extra=window.CityPadPlay?.jobs(p)||empty
@@ -444,6 +544,10 @@
      if(extra.length&&extra.some(e=>e[0]===a[0]))continue
      combined.push(a)
    }
+   // Only walking and free flight own a Drive prompt. On a fare,
+   // the order prompt owns the right arrow whenever it's available.
+   if(p.context==='play'&&p.k.kestrel&&primary.some(a=>a[1]==='KeyV')&&
+      !combined.some(a=>a[0]===15))combined.push(swingHere)
    combined.push(up,mapKey,menuKey)
    return combined
  }
@@ -457,6 +561,8 @@
    if(k.menu?.open)return 'menu'
    if(k.driveHelp?.open||by('lift-menu')?.open)return 'dialog'
    if(k.photo?.active)return 'photo'
+   if(k.kestrel?.busy)return 'switching'
+   if(k.kestrel?.active)return 'swing'
    if(k.hoops?.active||k.rally?.active)return 'sport'
    if(p.w.motor?.()?.driving)return 'drive'
    return 'play'
@@ -479,14 +585,23 @@
    if(page==='menu'){menu();return empty}
    if(page==='dialog'){overlay(p.k.driveHelp?.open?by('drive-help'):by('lift-menu'));return empty}
    if(page==='photo')return window.CityPadPlay?.photo(p)||empty
+   if(page==='switching')return empty
    if(p.hit(9)){window.CityHome.pause();return empty}
    if(p.hit(8)||p.hit(17)){tap('KeyG');return empty}
    if(p.hit(12)){tap('KeyU');return empty}
+   if(page==='swing'){
+     if(p.hit(15))p.k.kestrel.toggle()
+     return empty
+   }
+   const list=actions()
+   if(p.hit(15)&&list.includes(swingHere)){
+     p.k.kestrel.toggle()
+     return list
+   }
    if((p.rx||p.ry)&&p.dt){
      const rate=p.dt*p.sensitivity
      p.w.look(p.rx*rate*1020,p.ry*rate*(p.invertY?-805:805))
    }
-   const list=actions()
    for(const a of list){
      const key=a[1]
      if(key==null||a[0]===8||a[0]===12||a[0]===9)continue
@@ -509,7 +624,10 @@
    // Only repeat held buttons for delivered frames. A shader stall must
    // not count as several repeat intervals or skip a menu entry.
    inputTime+=p.dt*1000
-   if(!sample(g,inputTime))return
+   if(!sample(g,inputTime)){
+     swingSample(g,false)
+     return
+   }
    p.context=where()
    if(p.context!==prevPage){
      if(held.has('Space'))p.k?.hoops?.cancel?.()
@@ -523,6 +641,9 @@
      p.motion=false;wanted.clear()
    }
    flush()
+   // Track physical state on the title and under the loading curtain too.
+   // The walk host is only published on the very first playable frame.
+   swingSample(g,p.context==='swing'&&where()==='swing')
    if(p.context!=='loading')window.CityPadHud?.(p,bindings)
  }
  function loop(time){

@@ -99,3 +99,7 @@ The helper checks each Ogg page checksum, sample position at the end of the file
 | Each voice and effects bank | Cover the last cue on the corresponding sheet. |
 
 Test menu and gameplay unmuted. A successful page load alone cannot confirm that late-loading sounds are present. The six menu button regions end at 7.87 seconds. Keep enough duration in the ticket recording for the last click.
+
+## Kestrel
+
+Six mono 48 kHz Vorbis files under `swing/sound/` come from five project foley takes made with OpenAI Sound. Two casts, a grip, a release and two air passes layer into the game mix. These cues are in the public checkout. They are independent of the optional Sonniss recording banks. See `swing/audio.js` for playback and `ASSET_NOTICES.json` for their checksums.

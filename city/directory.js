@@ -636,6 +636,8 @@ window.CityDirectory=(k,nav)=>{
  const canPlan=()=>trip?trip.allowed():!!directions()
  let routing=false
  const startRoute=(x,z,label,id=null)=>{
+   if(k.kestrel?.busy)return false
+   if(k.kestrel?.active)k.kestrel.leave(true)
    if(trip?trip.start(id,[label,x,z]):directions()?.start(x,z,label)){
      routeSeq++
      close()
@@ -867,6 +869,8 @@ window.CityDirectory=(k,nav)=>{
  }
  const drives=[['met','Fifth Avenue at the Met'],['fifth','Fifth Avenue in Midtown'],['west','Central Park West'],['south','Central Park South'],['transverse','79th Street through Central Park'],['crosstown','86th Street through Central Park'],['park','Park Avenue'],['madison','Madison Avenue'],['bryant','42nd Street'],['times','Times Square'],['greene','Greene Street']]
  function travel(id,title,detail){
+  // A hash listener treats false as a request to switch to a walk.
+  if(k.kestrel?.busy)return true
   if(id==='activities'&&k.menu?.browse){
     if(open)close()
     if(k.driveHelp?.open)k.driveHelp.close()
@@ -884,7 +888,7 @@ window.CityDirectory=(k,nav)=>{
   return k.arrival.take(title||label,detail||regions[id]||'Manhattan',()=>jump(id))
  }
  function select(id,title,detail){
-  if(!window.walk)return
+  if(!window.walk||k.kestrel?.busy)return
   history.replaceState(null,'','#'+id);travel(id,title,detail)
   document.activeElement?.blur()
  }
@@ -1016,7 +1020,7 @@ window.CityDirectory=(k,nav)=>{
    finally{[X,Z,scale,focus]=old}
  }
  function show(plan=false){
-   if(!window.walk||open)return
+   if(!window.walk||open||k.kestrel?.busy)return
    document.exitPointerLock?.();nav.keys.clear()
    // On a phone, automatic search focus raises the software keyboard
    // over the map before the player has chosen between tapping and typing.
@@ -1194,12 +1198,14 @@ window.CityDirectory=(k,nav)=>{
    clearCopy=setTimeout(()=>copy.textContent='Copy view link',2300)
  }
  function stillHere(seq,x,z){
-   if(seq!==routeSeq||k.flying||k.playerCar)return false
+   if(seq!==routeSeq||k.flying||k.playerCar||k.kestrel?.active||k.kestrel?.busy)return false
    // In third person k.eye is several metres behind the walker.
    const [a,b]=nav.state()
    return Math.hypot(a-x,b-z)<=1.4
  }
  function jump(id){
+   if(k.kestrel?.busy)return false
+   if(k.kestrel?.active)k.kestrel.leave(true)
    if(!window.walk)k.bootHash=location.hash
    trip?.end()
    if(k.photo?.active)k.photo.close()

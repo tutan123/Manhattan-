@@ -938,8 +938,12 @@ function skin(k,b,lobby=false){
       return smoothstep(a-w,a+w,y)-smoothstep(b-w,b+w,y);
     }
     vec3 sky(vec3 r){
+      #ifdef NY_SKY_AVAILABLE
+      vec3 sun=nySolar;
+      #else
       vec3 sun=normalize(vec3(-.395,1.18,.84));
-      float a=max(dot(r,sun),0.);
+      #endif
+      float a=clamp(dot(r,sun),0.,1.);
       vec2 p=r.xz*vec2(2.,5.)/max(.08,r.y);
       float haze=noise2(p)*.58+noise2(p*2.2)*.28+noise2(p*5.5)*.14;
       vec3 air=mix(vec3(1.22,1.42,1.56),vec3(.064,.27,.72),pow(smoothstep(-.04,.86,r.y),.34));
@@ -981,7 +985,8 @@ function skin(k,b,lobby=false){
       // The survey roof field keeps the full slab at all heights. Clear
       // the taper on the leaning faces so the ray cannot hit its own lot.
       float retreat=max(0.,n.y)*329.*clamp(panel.y/360.27,0.,1.);
-      vec3 env=tradeVista(pos,n,r,sky(r),max(d.x*1.524,d.y*4.064),retreat);
+      vec3 dome=sky(r);
+      vec3 env=tradeVista(pos,n,r,dome,max(d.x*1.524,d.y*4.064),retreat);
       #else
       vec3 hit=vec3(2000.,0.,0.);
       facade(vec4(20.,-86.,42.,147.),p,r,hit);
@@ -1032,6 +1037,27 @@ function skin(k,b,lobby=false){
         vec3 tint=mix(vec3(.716,.884,1.014),vec3(.902,.951,.954),west);
         float silver=.857+.261*(1.-slope)+.068*west;
         c=env*tint*strength*silver+vec3(.015,.026,.035);
+        float sheet=0.;
+        #if defined(TRADE_SHAFT) && defined(NY_SKY_AVAILABLE)
+        // Low-iron spandrels on the upright facets return a broad band of
+        // sky. The leaning panes look above that bright horizon. Keep the
+        // roof-field intersections in the reflection as the observer moves.
+        float height=smoothstep(2.,172.,panel.y);
+        float silverSky=nyDay*nyDirect*(1.-.78*nyCloud);
+        float side=1.-slope;
+        float angle=clamp(dot(eye,n),0.,1.);
+        float highHaze=1.-smoothstep(.045,.54,abs(r.y));
+        float reflected=clamp(dot(env,vec3(.21,.72,.07))*3.,.04,1.);
+        vec3 skyBand=mix(nyHorizon,min(dome,vec3(.75)),.38);
+        float field=(.22+.55*highHaze+.23*reflected)*(.34+.66*height);
+        float daylight=silverSky*side*(.66+.34*angle);
+        c*=1.-silverSky*slope*(.243+.193*highHaze);
+        c+=daylight*field*(.296*env+.554*skyBand+.062*vec3(1.,1.05,1.01));
+        c=mix(c,vec3(dot(c,vec3(.2126,.7152,.0722))),.222*silverSky);
+        // Past a few city blocks the eye resolves a bank of offices, not
+        // each individual blind. Integrate its brightness into the glass.
+        sheet=silverSky*smoothstep(.087,.59,max(d.x,d.y));
+        #endif
         // Preserve grouped strips of light and dark offices after the
         // five-foot module is smaller than a pixel in the ferry view.
         float facade=panel.x/6.096;
@@ -1041,16 +1067,16 @@ function skin(k,b,lobby=false){
         float suite=hash(vec2(floor(cell.x/5.),floor(cell.y)));
         float shade=(.21*(row-.5)*floors+.24*(rand-.5)*panes+.247*(suite-.5)*macro*floors);
         float survey=1.-smoothstep(.29,1.24,max(d.x,d.y));
-        c*=1.+(.62+.38*survey)*shade+.177*(stack-.5)*macro+.105*(ribbon-.5);
-        c+=vec3(.072,.057,.041)*step(.921,rand)*detail*step(f.y,.13);
+        c*=1.+(.62+.38*survey)*shade*(1.-.75*sheet)+.121*(stack-.5)*macro+.063*(ribbon-.5);
+        c+=vec3(.056,.049,.041)*step(.921,rand)*detail*step(f.y,.13)*(1.-.91*sheet);
         float plate=smoothstep(.65,.927,suite);
         float blind=1.-smoothstep(-.039,.041+d.y,.117-f.y-.41*plate);
-        c=mix(c,c*.683+vec3(.078,.086,.086),blind*plate*detail*(1.-glancing)*.726);
+        c=mix(c,c*.683+vec3(.078,.086,.086),blind*plate*detail*(1.-glancing)*.726*(1.-.814*sheet));
         float glassEdge=seam(cell.x,.047,d.x);
         float transom=seam(cell.y,.038,d.y);
         float spandrel=seam(cell.y+.165,.216,d.y);
-        c*=1.-.237*spandrel-.413*max(glassEdge,transom);
-        c+=vec3(.119,.137,.148)*seam(cell.y+.041,.021,d.y);
+        c*=1.-(.237*spandrel+.413*max(glassEdge,transom))*(1.-.67*sheet);
+        c+=vec3(.119,.137,.148)*seam(cell.y+.041,.021,d.y)*(1.-.57*sheet);
         // The plant floors either side of the observatory have narrower
         // lites, open vertical slots and recessed louvers 5 ft behind.
         float h=panel.y+56.6928,px=d.y*4.064;
@@ -1061,11 +1087,11 @@ function skin(k,b,lobby=false){
         float louvers=seam((h-1.524*eye.y/max(.16,dot(n,eye)))*5.,.435,px*5.);
         vec3 voids=vec3(.019,.035,.052)*(.716+.856*louvers);
         vec3 back=c*(.611+.139*upper)+vec3(.006,.014,.019);
-        c=mix(c,mix(back,voids,grate*.91),vents);
-        c*=1.-.208*observation;
+        c=mix(c,mix(back,voids,grate*.91),vents*(1.-.54*sheet));
+        c*=1.-.208*observation*(1.-.56*sheet);
         float flashing=max(zone(h,344.16,345.62,px),zone(h,377.19,378.65,px));
         flashing=max(flashing,max(zone(h,394.07,395.5,px),zone(h,414.38,417.01,px)));
-        c=mix(c,vec3(.663,.702,.731)*(.42+.58*west),flashing*(.166+.225*survey));
+        c=mix(c,vec3(.663,.702,.731)*(.42+.58*west),flashing*(.166+.225*survey)*(1.-.88*sheet));
         // Both triangles meet exactly on the chamfer. Integrate the
         // satin-metal fascia across either half of the shared edge rather
         // than projecting a subpixel cylinder over the blue glass.
@@ -1073,7 +1099,7 @@ function skin(k,b,lobby=false){
         float e=halfWidth-abs(panel.x);
         float span=max(fwidth(e),.004);
         float fascia=1.-smoothstep(.263,.457+.553*span,e);
-        c=mix(c,vec3(.752,.797,.822)*(.44+.68*west),fascia*(.046+.794*min(1.,.413/span)));
+        c=mix(c,vec3(.752,.797,.822)*(.44+.68*west),fascia*(.046+.794*min(1.,.413/span))*(1.-.845*sheet));
         #ifdef CITY_INTERIOR
           c=nxOutside(c);
           if(nxCycle.x>.0){

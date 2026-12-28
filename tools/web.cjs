@@ -18,7 +18,7 @@ const groups = {
   banks: ['chamber.ogg','piano.ogg','stage.ogg']
 }
 const selection = Object.values(groups).flat().sort()
-const fullSelection = [...selection, ...streetLife.names].sort()
+const fullSelection = [...selection, ...streetLife.names, 'swing/fitmesh.bin'].sort()
 function replaceOnce(source, before, after) {
   assert.equal(source.split(before).length, 2, 'Update the web build for ' + before.slice(0,52))
   return source.replace(before, () => after)
@@ -79,7 +79,8 @@ function scripts(files) {
   const start = support.filter(name=>modules.includes(name))
   const late = Object.keys(survey.rowPacks||{}).map(n=>'districts/'+n+'.js').filter(n=>modules.includes(n))
   const core = modules.filter(n=>!start.includes(n) && !late.includes(n))
-  const all = [ ...initial, ...start, ...core, ...late ]
+  const lazy = ["city","physics","hit","aim","camera","body","hang","flight","ground","stride","wallpose","mantle","overhang","climb","pose","clearance","skin","effects","audio","hud","run"].map(n=>'swing/'+n+'.js')
+  const all = [ ...initial, ...start, ...core, ...late, ...lazy ]
   assert.equal(new Set(all).size, all.length)
   assert.deepEqual(all.slice().sort(), [...files.keys()].filter(n=>n.endsWith('.js') && n!=='map-pages.js').sort())
   const bundles = {}
@@ -139,7 +140,7 @@ function scripts(files) {
   assert(!/modules\.json|127\.0\.0\.1|server\.cjs/.test(main))
   files.set('main.js',encoded(main))
   for(const [name,buf] of files) if(name.endsWith('.js')) new vm.Script(buf.toString(),{filename:name})
-  return { before:all.length, after:top.length+start.length+middle.length+end.length+1, bundles }
+  return { before:all.length, after:top.length+start.length+middle.length+end.length+1+lazy.length, bundles }
 }
 
 // Precompress large surveys once. Patch can serve these as ordinary objects.
@@ -198,7 +199,7 @@ function make(base, extras, full=false) {
   const q=assets.scan(base,extras||null,extras?{only:selected.join(',')}:{})
   assert.deepEqual(q.different, [],'A selected file differs from its recorded digest')
   assert.deepEqual(q.inactive, [])
-  if(extras) assert.deepEqual(q.provided.slice().sort(),selected.map(n=>'data/'+n),'A required build asset is missing')
+  if(extras) assert.deepEqual(q.provided.slice().sort(),selected.map(n=>n.includes('/')?n:'data/'+n).sort(),'A required build asset is missing')
   if(full) {
     assert.deepEqual(q.missing,[])
     assert.deepEqual(assets.flags(q.missing),{driver:true,fittedDriver:true,cycleHead:true,missing:[]})
@@ -213,7 +214,7 @@ function make(base, extras, full=false) {
   credits(files,!!extras,full)
   const catalog=[]
   for(const [name,b] of [...files].sort(([a],[b])=>a<b?-1:a>b?1:0)){
-    assert.match(name,/^(?:(?:city|data|districts|parts)\/)?[\w.-]+\.(?:html|css|js|webp|png|jpg|bin|ogg|json)$/)
+    assert.match(name,/^(?:(?:city|data|districts|parts|swing|swing\/sound)\/)?[\w.-]+\.(?:html|css|js|webp|png|jpg|bin|ogg|json)$/)
     assert(b.length)
     if(name.endsWith('.js'))new vm.Script(b.toString(),{filename:name})
     catalog.push({path:name,sha256:sha(b),size:b.length})

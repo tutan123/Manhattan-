@@ -16,9 +16,20 @@ Open [Manhattan](http://127.0.0.1:8876/) or head straight to [Fifth Avenue](http
 
 * Click the street to look around. Walk with WASD, hold Shift to run and press Space to jump.
 * Press U to find activities, G for the city map and V to drive. C changes the camera on foot and in a car.
+* Press K or D-pad Right to switch to Kestrel at your current position. Press it again to go back. You can also choose Swing through Manhattan on the title screen.
 * Press F to fly, Space to climb and Q to descend. Esc releases the mouse. Press it again for the menu.
 * On a standard gamepad press a button with the game in focus. Use Menu or Options to pause, View or Create for the map and D-pad Up for activities. A click or keypress can be necessary to unlock browser audio.
 * In Settings, start with Auto. Choose a different graphics mode and restart if needed. See [the controls](START-HERE.txt) for more.
+
+## Swing through Manhattan
+
+Start [over Fifth Avenue](http://127.0.0.1:8876/#swing), [at street level](http://127.0.0.1:8876/#swing/street) or [in Times Square](http://127.0.0.1:8876/#swing/times). Hold the left mouse button or RT to catch a building. Keep holding to chain swings or let go as your feet rise. To turn onto a cross street, hold A or D or push the left stick to the side near an intersection.
+
+Aim for the ring and hold the right mouse button or LT to pull toward a wall. Press E or X in the air for a trick. Press I for controls. Keyboard hints use PC keys and controller hints here use Xbox labels.
+
+Switch outdoors while walking or flying, including from the pause menu or Activities. Finish a job or exit your vehicle first. Switching back on the street puts you on foot. High above the street you keep flying from the same spot.
+
+Kestrel has the same movement, wall and roof collisions and six dedicated sounds in both editions. The public checkout draws the body from code. The full game adds the [fitted suit](docs/people.md#kestrel).
 
 ## Build for a static host
 
@@ -32,7 +43,7 @@ Serve the **contents of the resulting dist directory** at the root or under a pa
 
 The [full Patch game](https://patch.gg/play/blendi/manhattan) uses a fitted player, a detailed cyclist portrait, recorded engine and collision sounds, footsteps and street ambience. The source edition uses a procedural player and synthesized effects. All the code for loading those assets is here.
 
-To reproduce the full game from all 33 authorized external files, use `node tools/web.cjs ../Manhattan-Full --full-game ../authorized`. Keep the `data/` subdirectory in the input folder. The exporter checks each file and fails if any required input is absent or different. The [build-only asset list](MISSING_ASSETS.md#what-the-patch-build-adds) explains which files to supply. The optional `--sound ../authorized` variant adds just the 25 matching voice, music, instrument, timing and activity files from version 1.0.0.
+To reproduce the full game from all 34 authorized external files, use `node tools/web.cjs ../Manhattan-Full --full-game ../authorized`. Keep the data/ and swing/ subdirectories in the input folder. The exporter checks each file and fails if any required input is absent or different. The [build-only asset list](MISSING_ASSETS.md#what-the-patch-build-adds) explains which files to supply. The optional `--sound ../authorized` variant adds just the 25 matching voice, music, instrument, timing and activity files from version 1.0.0.
 
 ## Rebuild a local game
 

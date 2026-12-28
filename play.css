@@ -595,3 +595,17 @@ body.skating #rink-hud button{bottom:calc(66px + env(safe-area-inset-bottom))}
  body #rink-hud button,body.active #rink-hud button{bottom:calc(142px + env(safe-area-inset-bottom))}
  body.skating:not(.clear) #rink-hud button{bottom:calc(72px + env(safe-area-inset-bottom))}
 }
+#kestrel-note{
+ position:fixed;left:50%;top:max(14vh,60px);translate:-50% 0;
+ padding:12px 19px;border:1px solid #f8eee433;border-radius:24px;
+ background:#0e1822ed;box-shadow:0 4px 18px #0003;color:#fff7ec;
+ max-width:min(380px,84vw);width:max-content;text-align:center;
+ font:600 14px/1.32 system-ui,sans-serif;pointer-events:none;z-index:140
+}
+#kestrel-note.loading::before{
+ content:'';display:inline-block;vertical-align:middle;width:11px;height:11px;
+ margin:-2px 11px 0 0;border:2px solid #e7d9b24d;border-top-color:#ffc83b;
+ border-radius:100%;animation:kestrel-prepare .78s linear infinite
+}
+@keyframes kestrel-prepare{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){#kestrel-note.loading::before{animation:none}}

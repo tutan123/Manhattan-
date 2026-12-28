@@ -2,10 +2,11 @@
 
 ## What the Patch build adds
 
-Since version 1.0.1, [Manhattan on Patch](https://patch.gg/play/blendi/manhattan) uses 33 additional files. The Git checkout omits them. Version 1.0.0 used 25 audio and timing files. These eight inputs restore the full character and street recordings. Paths below are relative to an authorized input folder outside Git.
+In version 1.1.0, [Manhattan on Patch](https://patch.gg/play/blendi/manhattan) uses 34 additional files. The Git checkout omits them. Version 1.0.0 used 25 audio and timing files. Version 1.0.1 added the three figure files and five recording files. Version 1.1.0 adds the fitted Kestrel suit. Paths below are relative to an authorized input folder outside Git.
 
 | Private input | Role in the finished game | Source and rebuild |
 | --- | --- | --- |
+| `swing/fitmesh.bin` | Fitted Kestrel suit and textures | [Fitting instructions](docs/people.md#kestrel) |
 | `data/tourerDriver.bin` | Nocturne control rig and six movement cycles | [Driver compiler](docs/people.md#optional-driver-and-bike-portrait) |
 | `data/tourerWardrobe.bin` | Fitted Boulevard figure, textures and the basis for the taxi outfit | [Production figure](docs/people.md#optional-driver-and-bike-portrait) |
 | `data/cycle-head.bin` | Cyclist’s fitted head and face in third person | [Cyclist compiler](docs/people.md#optional-driver-and-bike-portrait) |
@@ -15,13 +16,13 @@ Since version 1.0.1, [Manhattan on Patch](https://patch.gg/play/blendi/manhattan
 | `data/coachwork.ogg` | 26 mechanical, door and impact cues | [Sonniss rebuild](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
 | `data/soundstage.json` | Timings and mix levels for those 104 cues | [Cue sheet assembly](docs/audio.md#footsteps-city-streets-engines-and-collisions) |
 
-For an exact build, supply these and the other 25 files listed under `optional` in [tools/assets.json](tools/assets.json). From the repository root, run
+For an exact build, supply the nine files above and the other 25 files listed under `optional` in [tools/assets.json](tools/assets.json). From the repository root, run
 
 ```sh
 node tools/web.cjs ../Manhattan-Full --full-game ../authorized
 ```
 
-Only the finished game in `../Manhattan-Full/dist/` is for hosting. The exporter combines these eight inputs into the game's `data/street-life.bin`. The client reads that file during play. Packaging does not prevent extraction or confer reuse rights. Keep the raw recordings, private models, prepared inputs, built game files and build report out of Git. The `--sound` option alone leaves the fitted character and these recorded layers out. The `--reference` comparison below is for a separate development edition.
+Only the finished game in `../Manhattan-Full/dist/` is for hosting. The exporter keeps the fitted suit at swing/fitmesh.bin and combines the other eight inputs into the game's `data/street-life.bin`. The client reads that file during play. Packaging does not prevent extraction or confer reuse rights. Keep the raw recordings, private models, prepared inputs, built game files and build report out of Git. The `--sound` option alone leaves the fitted character and these recorded layers out. The `--reference` comparison below is for a separate development edition.
 
 **You can play the source edition without finding any files.** Start in the folder containing `server.cjs`. Use Node.js 24 and a desktop browser with WebGL 2. Run `node server.cjs 8876`, then open [Manhattan](http://127.0.0.1:8876/). The included map and city blocks work offline. No npm install, API key or sign-in is needed to play.
 
@@ -31,6 +32,7 @@ This guide is for the **source edition**. The full development project has more 
 
 | Group | When absent | How to restore or replace it |
 | --- | --- | --- |
+| Fitted Kestrel suit | Press K for the procedural body with full movement and sound. | [Kestrel](docs/people.md#kestrel) covers the local fitter and the authorized input. Keep the raw model, illustration and fitted suit out of Git. |
 | Four recorded effects banks and `soundstage.json` | Procedural footsteps, engine, horn and collisions remain. Part of the street ambience is gone. | The [audio guide](docs/audio.md) lists the original Sonniss editions and an offline verifier for 70 source recordings. Use your own licensed copies. Review the [applicable bundle terms](https://sonniss.com/gdc-bundle-license/) before sharing a build. |
 | Title track and menu buttons | Menu clicks are synthesized and there is no title music. The two recordings work independently. | Supply the original project recordings if authorized, or your own compatible `crossing-canal.ogg` and `ticket-press.ogg`. The six sound regions are defined in `city/home.js`. |
 | Eight individual effects | The ferry, rain, commuter train, bell, hydrant, skates and two court activities lose their recorded accents. | Use the individual Ogg filenames and playback rules in [Audio](docs/audio.md). |
@@ -38,11 +40,11 @@ This guide is for the **source edition**. The full development project has more 
 | Three instrument recordings | Some venue performances are silent. | The [instrument builders](docs/audio.md#instruments) use specific CC0 libraries. Review performances and arrangements separately. |
 | Three driver and bike files | The procedural Manhattan player can walk, run, jump and climb into the car. Press C on foot to see the player. Cockpit controls and bike riding remain. | [People and vehicles](docs/people.md) covers the simpler driver, fitted wardrobe and cycle portrait. The original control rig can be rebuilt with an authorized Nocturne tree. The fitted look also needs a private original model. Mixamo downloads cannot replace that model. |
 
-These are **33 optional files**. `tools/assets.json` lists every path under `optional`, its size and SHA-256, and the structure of the JSON cue sheets. `node tools/assets.cjs status` prints missing names. The status check does not download or upload anything.
+These are **34 optional files**. `tools/assets.json` lists every path under `optional`, its size and SHA-256, and the structure of the JSON cue sheets. `node tools/assets.cjs status` prints missing names. The status check does not download or upload anything.
 
 ## Check the repository and the game separately
 
-Keep the 33 original add-ons outside the checkout. For a game you intend to share, start with the source edition and add only the files you can distribute in that format. A web build may let someone request each file directly. A licence for a synchronized effect in a finished game might not cover that delivery.
+Keep the 34 original add-ons outside the checkout. For a game you intend to share, start with the source edition and add only the files you can distribute in that format. A web build may let someone request each file directly. A licence for a synchronized effect in a finished game might not cover that delivery.
 
 | Optional group | Before including it in a game |
 | --- | --- |
@@ -51,7 +53,7 @@ Keep the 33 original add-ons outside the checkout. For a game you intend to shar
 | 17 project recordings and 5 voice sheets | Check the commissioning account and applicable agreement, spoken lines, voice permissions, music, inputs and generation history. Store receipts privately. See [the recording list](docs/audio.md#audio-made-for-this-project). |
 | 3 Nocturne binaries | Check the [maker’s permission](https://patch.gg/terms) and, for the detailed wardrobe or bike portrait, the original figure and texture licences. No Mixamo animations are required for this build. |
 
-For each candidate run `node tools/assets.cjs review <filename> --json`. Check the source of any replacement separately. Review the [installed data and code credits](ASSET_NOTICES.json) even with all 33 absent. The full reference edition has additional source and artwork differences and needs its own review.
+For each candidate run `node tools/assets.cjs review <filename> --json`. Check the source of any replacement separately. Review the [installed data and code credits](ASSET_NOTICES.json) even with all 34 absent. The full reference edition has additional source and artwork differences and needs its own review.
 
 ## Rebuild with authorized local assets
 
@@ -89,7 +91,7 @@ The ordinary builder puts `BUILD_ASSETS.json` next to `server.cjs`. This local r
 
 ## Reproduce the exact full game
 
-This section is for the **private development edition**. To reproduce the published Patch game, use [the full web build](#what-the-patch-build-adds) instead. That build uses the source edition’s map and artwork with all 33 optional files restored. A project maintainer who has separate permission for **all** of the original assets can assemble the matched development game. This mode requires an authorized local master set. It cannot reconstruct a missing private master or grant access.
+This section is for the **private development edition**. To reproduce the published Patch game, use [the full web build](#what-the-patch-build-adds) instead. That build uses the source edition’s map and artwork with all 34 optional files restored. A project maintainer who has separate permission for **all** of the original assets can assemble the matched development game. This mode requires an authorized local master set. It cannot reconstruct a missing private master or grant access.
 
 1. Run `node tools/assets.cjs status --reference`. Find the two lists named `optional` and `reference` in `tools/assets.json`. The latter identifies the original files that differ between editions, including the matching scripts, graphics, packed city layers and notices.
 2. Keep the matching files under an external directory using those exact names and subfolders. Only use files the rights holders permit you to use for this purpose. Never copy them into the checkout. The original project must supply a matched set. Do not download files from a deployed copy.
@@ -148,9 +150,9 @@ node tools/assets.cjs review data/signs.bin --json
 
 Use `review` for any runtime path, including files present in both editions. It reads local records and checks the installed source bytes. The fields `repository` and `finished` describe the separate distribution checks. If both `source` and `reference` exist, the source alternative and the original have different digests. Read `notice` for credits and `reference.restore` for the complete alternative. In `ASSET_NOTICES.json` and `BUILD_ASSETS.json`, `embedded` covers identified code notices and selected references. Each `referenceComments` pair points to a line number and host in the corresponding script. These links are leads for attribution. They do not mean that a referenced photo ships in the game.
 
-Each of the 33 files has an entry with an expected name, byte count, SHA-256 and `restore` instructions. Read `restore.feature` and `restore.alternate` for the effect on play. Review `restore.distribution.repository` and `restore.distribution.finished` separately. The `terms` link is a starting point for the original asset. Replacements require their own records. The `needs` list is mandatory. A nonempty `oneOf` list requires at least one of its members. The guide and any builder are relative to the checkout. Some inputs require the project owner's private original. There is no public link to invent or scrape.
+Each of the 34 files has an entry with an expected name, byte count, SHA-256 and `restore` instructions. Read `restore.feature` and `restore.alternate` for the effect on play. Review `restore.distribution.repository` and `restore.distribution.finished` separately. The `terms` link is a starting point for the original asset. Replacements require their own records. The `needs` list is mandatory. A nonempty `oneOf` list requires at least one of its members. The guide and any builder are relative to the checkout. Some inputs require the project owner's private original. There is no public link to invent or scrape.
 
-In `--only` mode, `excluded` means the file was deliberately left out, even if present. Check `selectionComplete` for the chosen set. `complete` still describes all 33 inputs. The other JSON states are `exact`, `missing`, `inactive` for an unpaired input, `replacement` for a compatible local recording or `different` for a rejected file. The `--reference` report additionally lists all differences needed to reproduce the private version. A `referenceOnly` entry requires the complete matched set. Its `guides` explain why the source and original files differ. A failed check exits with a nonzero status. Review any `error` before retrying.
+In `--only` mode, `excluded` means the file was deliberately left out, even if present. Check `selectionComplete` for the chosen set. `complete` still describes all 34 inputs. The other JSON states are `exact`, `missing`, `inactive` for an unpaired input, `replacement` for a compatible local recording or `different` for a rejected file. The `--reference` report additionally lists all differences needed to reproduce the private version. A `referenceOnly` entry requires the complete matched set. Its `guides` explain why the source and original files differ. A failed check exits with a nonzero status. Review any `error` before retrying.
 
 List only the files needed for the intended feature. Use the local builders where the rights and inputs are available. If an input is missing, leave the fallback enabled and report the exact filename and source. Do not extract recordings, art or models from a hosted game. This checkout does not grant rights to another creator’s material.
 

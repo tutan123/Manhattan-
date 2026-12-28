@@ -15,10 +15,15 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
  if(field)defines.REFLECTED=1
  if(actorLight)defines.ACTOR_SUN=1
  const query=new URLSearchParams(location.search)
+ const gentle=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+ // Keep a single program for each film pass. The city can be entered
+ // first and the suit put on later, after program preparation has ended.
+ if(!k?.eco&&!gentle?.matches&&!query.has('noRush'))defines.SWING_SHUTTER=1
  const response={value:query.has('stockLens')?0:query.has('classicLight')?1:2}
  const naturalDay={value:query.has('priorDaylight')?0:1}
  const streetBounce={value:query.has('noStreetBounce')?0:1}
  const dayGlass={value:query.has('noDayGlass')?0:1}
+ const daylightStock={value:query.has('clearLens')?0:1}
  // Contact follows the planted heel and forefoot even in open shade.
  // The second vector pair is the horizontal direction of each shoe.
  const soleA={value:new T.Vector4(0,0,0,0)},soleB={value:new T.Vector4(0,0,0,0)}
@@ -63,6 +68,22 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
  vertexShader:`varying vec2 st;void main(){st=uv;gl_Position=vec4(position.xy,0.,1.);}`,
  fragmentShader:`varying vec2 st;uniform sampler2D source,dep;uniform vec2 px,lens,nf;
  uniform mat4 cameraModel;
+ #ifdef SWING_SHUTTER
+ uniform bool swingEnabled;
+ uniform vec4 swingShutter,swingRider,swingNear,swingFar;
+ uniform float swingLite;
+ uniform mat4 swingLimbs;
+ float strandDistance(vec2 p,vec2 a,vec2 b){
+   vec2 ab=b-a,q=p-a;
+   q-=ab*clamp(dot(q,ab)/max(dot(ab,ab),1.e-8),0.,1.);
+   return dot(q,q);
+ }
+ vec3 swingSample(vec2 uv,vec3 base){
+   vec4 col=textureLod(source,uv,0.);
+   // Never carry a moving suit, a water reflection or an HDR sign across an edge.
+   return col.a<-.025||col.a>1.08?vec3(0.):min(col.rgb,base*2.4+.45)-base;
+ }
+ #endif
  uniform vec4 soleA,soleB,shoeAxis;
  float tyreContact(vec3 p,vec3 origin,vec2 axis){
    vec3 q=p-origin;
@@ -86,7 +107,7 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
  }
 
  uniform float streetBounce;
- uniform float closeLight,mist,airLight,response,naturalDay,day,dayGlass;
+ uniform float closeLight,mist,airLight,response,naturalDay,day,dayGlass,daylightStock;
  #ifdef SKY_ACCESS
  uniform sampler2D roofMap;
  uniform vec4 roofGrid;
@@ -436,6 +457,78 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
   vec3 v=nearVector(point(st+h)-p,point(st-h)-p);
   vec3 n=normalize(cross(u,v));
   float wet=texture2D(source,st).a;
+  #ifdef SWING_SHUTTER
+  if(swingEnabled){
+   // Only fully covered, moving glove and boot pixels can contribute.
+   // Even 3/4 coverage over the torso falls outside this range.
+   if(wet< -5.55 && wet> -5.74){
+     vec4 codes=vec4(144.,160.,170.,186.);
+     float id=(-wet-5.)*256.;
+     int part=int(step(152.,id)+step(165.,id)+step(178.,id));
+     vec4 motion=swingLimbs[part];
+     if(motion.w>0. && abs(id-codes[part])<1.25 &&
+        abs(z-motion.z)<.24){
+       vec3 change=vec3(0.);
+       for(int i=0;i<2;i++){
+         vec2 q=st+(i==0?-motion.xy:motion.xy);
+         vec4 tap=textureLod(source,q,0.);
+         float same=1.-smoothstep(.025,.085,abs(depthAt(q)-z));
+         if(abs(tap.a-wet)<.006)change+=same*(tap.rgb-c);
+       }
+       c+=motion.w*change;
+     }
+   }
+   if(swingShutter.w>.01&&z<62.&&wet>=-.025&&wet<=1.08){
+     // Project translation over one exposure. Orbit and bank are deliberately
+     // absent. A manual turn must never drag the city across the rider.
+     vec2 travelUV=(swingShutter.xy+(st-.5)*swingShutter.z)/max(.35,z);
+     vec2 velocity=travelUV/px;
+     float travelSq=dot(velocity,velocity);
+     vec2 screen=(st-.5)*vec2(px.y/px.x,1.);
+     vec3 local=p-swingRider.xyz;
+     float amount=swingShutter.w*smoothstep(.015,.18,dot(screen,screen))
+                 *smoothstep(2.4,4.8,dot(local,local))*(1.-smoothstep(12.,50.,z))
+                 *smoothstep(.64,7.,travelSq);
+     if(amount>.008){
+       if(swingRider.w>.5){
+         // Three short chords follow the visible fibre, including its release.
+         float gap=min(strandDistance(screen,swingNear.xy,swingNear.zw),
+                   min(strandDistance(screen,swingNear.zw,swingFar.xy),
+                       strandDistance(screen,swingFar.xy,swingFar.zw)));
+         amount*=smoothstep(.00012,.00074,gap);
+       }
+       // Symmetric exposure preserves the apparent position of window frames.
+       // Cap the footprint in actual pixels to avoid duplicated high contrast edges.
+       float cap=mix(clamp(.045/px.y,18.,43.),5.8,swingLite);
+       vec2 span=travelUV*(.5*inversesqrt(1.+travelSq/(cap*cap)));
+       vec3 deltaRGB=vec3(0.);
+       // Keep opposite samples symmetrical. As the sweep passes several
+       // pixels, spread the taps out over the exposure. A fixed subpixel
+       // offset breaks up combs on fine stripes. It never changes at rest.
+       float seed=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))-.5;
+       float walk=smoothstep(24.,181.,travelSq);
+       for(int side=0;side<2;side++){
+         vec2 offset=side==0?-span:span;
+         vec2 tip=st+offset;
+         float agree=1.-smoothstep(.04,.15,abs(depthAt(tip+.60*sign(offset)*px)-z)/max(z,.35));
+         vec3 part;
+         if(swingLite>.5)part=swingSample(tip,c)*.205;
+         else if(walk<=.005)part=swingSample(tip,c)*.145+swingSample(st+offset*.36,c)*.235;
+         else {
+           float n=seed*.242*walk;
+           vec3 fine=swingSample(st+offset*mix(.36,.17+n,walk),c)*mix(.235,.142,walk);
+           fine+=swingSample(st+offset*mix(1.,min(.994,.928+n),walk),c)*mix(.145,.079,walk);
+           fine+=swingSample(st+offset*(.433-n),c)*.126*walk;
+           fine+=swingSample(st+offset*(.686+n),c)*.108*walk;
+           part=fine;
+         }
+         deltaRGB+=part*agree;
+       }
+       c+=amount*deltaRGB;
+     }
+   }
+  }
+  #endif
   if(wet>2.)c=waterMirror(c,p,wet);
   float ao=0.,cavity=0.;
   vec3 neighbour=vec3(0.);
@@ -444,6 +537,13 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
   // Keep the cockpit at its authored exposure and fade back to the
   // existing aerial response as the street recedes into the haze.
   float daylightMix=naturalDay*day*step(1.5,response)*smoothstep(.95,2.7,z)*(1.-smoothstep(170.,380.,z));
+  // Exposure at the windscreen stays on the instrument panel. Exterior
+  // light comes in smoothly over the first metre beyond the bonnet.
+  float stock=0.;
+  #ifdef NY_DYNAMIC_SKY
+    stock=daylightStock*step(1.5,response)*naturalDay*nyDay*nyDirect*(1.-.84*nyDusk)
+         *(1.-.82*nyCloud)*(1.-.67*nyHaze)*(1.-nyRoom)*smoothstep(.87,2.57,z);
+  #endif
   float envelope=streetBounce*daylightMix*(1.-smoothstep(36.,118.,z));
   #ifdef NY_DYNAMIC_SKY
     envelope*=nyDirect*(1.-.86*nyCloud)*(1.-.61*nyHaze)*(1.-nyAltitude)*(1.-nyRoom);
@@ -622,8 +722,8 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
    float shade=1.-smoothstep(.074,.52,y);
    float ref=meter*(1./24.);
    float local=max(y,0.)/(max(y,0.)+.205);
-   float adapt=clamp((.438-ref)*.49,-.082,.164);
-   float contour=clamp((local-ref)*.29,-.114,.095);
+   float adapt=clamp((.438-ref)*.49,-.082,.164)*(1.-.59*stock);
+   float contour=clamp((local-ref)*.29,-.114,.095)*(1.-.82*stock);
    float middle=smoothstep(.014,.086,y)*(1.-smoothstep(.48,1.29,y));
    float foliage=clamp((c.g-max(c.r,c.b))/(.07+max(y,0.)),0.,.27);
    vec3 tint=mix(vec3(1.028,1.005,.97),vec3(.975,1.007,1.055),shade);
@@ -735,6 +835,46 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
       glass=mix(vec3(grey),glass,.981-.036*shadow-.051*distanceAir);
       c=mix(c,glass,film);
     }
+    #ifdef NY_DYNAMIC_SKY
+    if(stock>.0001){
+      const vec3 weights=vec3(.2126,.7152,.0722);
+      float energyY=max(.0,dot(c,weights));
+      float bright=smoothstep(.125,.58,energyY);
+      float toe=1.-smoothstep(.009,.161,energyY);
+      float dome=smoothstep(.92,.999,z/nf.y);
+      float distanceM=length(p);
+      float heightM=cameraModel[3].y+ray.y*distanceM;
+      // Air is densest at the level of the avenues. Integrate a short
+      // path near the pavement and a longer one across the roofs. The
+      // near-distance term leaves contrast in the foreground skyline.
+      float lowAir=1.-smoothstep(12.,390.,max(0.,heightM));
+      float mid=smoothstep(55.,820.,distanceM);
+      float airMass=smoothstep(12.,146.,distanceM)*distanceM/(distanceM+490.);
+      float city=mix(airMass,.23*airMass+.77*mid,nyAltitude);
+      float atmosphere50=city*(.069+.149*front+.053*lowAir)*(1.-dome)
+                        *(1.-.72*smoothstep(.09,.68,ray.y))*airLight;
+      vec3 daylightAir=mix(vec3(.182,.258,.324),vec3(.55,.485,.362),front);
+      float deep=smoothstep(22.,134.,distanceM)*(1.-dome);
+      // Shade inherits skylight. Leave sunlit masonry slightly warm
+      // while restraining high-chroma paint and foliage in open shade.
+      float deltaY=clamp((max(c.r,max(c.g,c.b))-min(c.r,min(c.g,c.b)))/(.043+energyY),0.,1.);
+      float saturation=1.-(.062+.127*deltaY+.056*deep)*(1.-dome);
+      vec3 plate=mix(vec3(energyY),c,saturation);
+      vec3 tone=mix(vec3(.875,.986,1.078),vec3(1.054,1.009,.946),smoothstep(.048,.44,energyY));
+      plate*=mix(tone,vec3(.884,.999,1.02),dome);
+      float density=mix(.855,1.169,smoothstep(.049,.295,energyY));
+      density=mix(density,1.-.116*smoothstep(.68,1.46,energyY),bright);
+      plate*=mix(density,1.,dome);
+      plate+=vec3(.0024,.0033,.0041)*toe;
+      // The meter sees light beyond the silhouette. Only a small
+      // fraction of the bright side scatters into the adjacent shade.
+      float reflected=clamp(meter/24.-energyY/(energyY+.205),.0,.57);
+      plate+=vec3(.012,.011,.009)*reflected+.0017*glow;
+      plate=mix(plate,daylightAir,atmosphere50);
+      plate*=1.-dot(st-.5,st-.5)*.233;
+      c=mix(c,plate,stock);
+    }
+    #endif
   }
   vec2 uv=st-.5;
   c*=1.0-.336*dot(uv,uv);
@@ -743,9 +883,154 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
   #include <colorspace_fragment>
   gl_FragColor.rgb+=(rng-.5)*.012;
  }`})
+ const swingFlow={value:new T.Vector3(.5,.5,0)},swingEnabled={value:false}
+ const shutter=new T.Vector4(0,0,0,0),rider=new T.Vector4(0,0,0,0)
+ const point=new T.Vector3(),previous=new T.Vector3()
+ const lineA=new T.Vector4(0,0,0,0),lineB=new T.Vector4(0,0,0,0),lite={value:0}
+ if(defines.SWING_SHUTTER)Object.assign(shader.uniforms,{
+   swingEnabled,swingShutter:{value:shutter},swingRider:{value:rider},swingNear:{value:lineA},swingFar:{value:lineB},swingLite:lite
+ })
+ function projectStrand(out,index){
+   point.applyMatrix4(cam.matrixWorldInverse)
+   // A high anchor often sweeps behind the camera. Clip to the near plane
+   // along the last visible chord instead of mirroring it across the view.
+   if(point.z>-.1){
+     if(out===lineA&&index===0)point.z=-.1
+     else point.lerp(previous,(point.z+.1)/(point.z-previous.z))
+     point.z=-.1
+   }
+   previous.copy(point)
+   point.applyMatrix4(cam.projectionMatrix)
+   out.setComponent(index,point.x*.5*cam.aspect)
+   out.setComponent(index+1,point.y*.5)
+ }
+ function exposeSwing(action,height){
+   const s=action.s,pressure=swingFlow.value.z
+   const quality=window.CityQuality
+   shutter.w=0
+   if(pressure<=.008)return
+   // Use current velocity in metres per second, independent of monitor rate,
+   // camera retraction, render jitter, pauses and instantaneous resets.
+   const e=cam.matrixWorld.elements
+   const right=e[0]*s.vx+e[1]*s.vy+e[2]*s.vz
+   const up=e[4]*s.vx+e[5]*s.vy+e[6]*s.vz
+   const back=e[8]*s.vx+e[9]*s.vy+e[10]*s.vz
+   const load=(s.tension||0)*(1-T.MathUtils.smoothstep(Math.abs(s.vy),3,19))
+   lite.value=height<480||quality?.scale<.86?1:0
+   const amount=T.MathUtils.smoothstep(pressure,.022,.535)
+   const run=T.MathUtils.smoothstep(Math.hypot(s.vx,s.vy,s.vz),14,32)
+   const force=Math.max(amount,run*T.MathUtils.smoothstep(pressure,.01,.32))
+   const exposure=lite.value?(.0048+.0028*amount+.0024*load):(.009+.010*force+.005*load)
+   shutter.set(.5*right/lens.x,.5*up/lens.y,back,0).multiplyScalar(exposure)
+   shutter.w=lite.value?amount*(.78+.22*load):force*(.91+.09*load)
+   rider.set(s.x,s.y,s.z,1).applyMatrix4(cam.matrixWorldInverse)
+   const fx=action.fx,steps=fx?.strandSteps,mesh=fx?.strand
+   rider.w=0
+   if(steps>0&&mesh?.visible){
+     const v=mesh.geometry.attributes.position
+     point.fromBufferAttribute(v,0);projectStrand(lineA,0)
+     point.fromBufferAttribute(v,2*Math.round(.23*steps));projectStrand(lineA,2)
+     point.fromBufferAttribute(v,2*Math.round(.49*steps));projectStrand(lineB,0)
+     point.fromBufferAttribute(v,2*steps);projectStrand(lineB,2)
+     rider.w=1
+   }else if(steps==null&&!s.casting&&action.pose?.hand){
+     // For earlier effects modules fall back to the straight wrist-to-anchor ray.
+     const end=s.climb?.tow||s.zip?.target||s.zip||s.anchor
+     if(end){
+       action.pose.hand(s.side,point);projectStrand(lineA,0)
+       point.copy(end);projectStrand(lineA,2)
+       lineB.set(lineA.z,lineA.w,lineA.z,lineA.w)
+       rider.w=1
+     }
+   }
+ }
+ // Columns hold the two half-exposure offsets, view depth and tap weight.
+ const limbs=new T.Matrix4().multiplyScalar(0)
+ const limbNames=['emitterL','emitterR','footL','footR']
+ const lastLimb=limbNames.map(()=>new T.Vector3()),hip=new T.Vector3(),old=new T.Vector3()
+ let lastPose=-1,lastSim=-1,lastDraw=0
+ if(defines.SWING_SHUTTER)shader.uniforms.swingLimbs={value:limbs}
+ function exposeLimbs(a,height,realtime){
+   const s=a.s,body=a.body,t=a.fit?.poseTime
+   const m=limbs.elements,q=window.CityQuality
+   m[3]=m[7]=m[11]=m[15]=0
+   if(t==null||!realtime||!body?.root.visible||!a.fit.mesh.visible||
+      q?.scale<.86||height<480||s.climb||s.wall||s.mantle||
+      s.zip||s.impact>0||s.wallImpact>0||
+      s.guardUntil>s.time){lastPose=-1;return}
+   const now=performance.now(),dt=t-lastPose
+   const valid=lastPose>=0&&dt>0&&dt<.056&&s.time>=lastSim&&now-lastDraw<92
+   lastPose=t;lastSim=s.time;lastDraw=now
+   hip.setFromMatrixPosition(body.joints.hips.matrixWorld)
+   for(let i=0;i<4;i++){
+     const node=body.joints[limbNames[i]],prev=lastLimb[i],j=4*i
+     if(i<2)point.setFromMatrixPosition(node.matrixWorld)
+     else point.set(0,-.054,-.055).applyMatrix4(node.matrixWorld)
+     // Reproject the old, hip-relative pose with the current camera.
+     // This removes camera orbit, FOV changes and common travel exactly.
+     old.copy(prev).add(hip)
+     prev.copy(point).sub(hip)
+     if(!valid||old.distanceToSquared(point)>.36)continue
+     point.applyMatrix4(cam.matrixWorldInverse)
+     old.applyMatrix4(cam.matrixWorldInverse)
+     const z=-point.z
+     if(z<1.2||old.z> -1.2)continue
+     point.applyMatrix4(cam.projectionMatrix)
+     old.applyMatrix4(cam.projectionMatrix)
+     const x=.5*(point.x-old.x)/dt,y=.5*(point.y-old.y)/dt
+     const speed=Math.hypot(x*cam.aspect,y)
+     if(speed<=.21||speed>4.6)continue
+     // About 1/200 s, with a soft radius limit below 2.25 real pixels.
+     const cap=Math.min(.00205,2.25/height)
+     const open=.0025/Math.sqrt(1+(speed*.0025/cap)**2)
+     m[j]=x*open;m[j+1]=y*open;m[j+2]=z
+     m[j+3]=.22*T.MathUtils.smoothstep(speed,.21,.72)
+   }
+ }
+ // The two HDR passes share these uniform objects. Disable all extra
+ // taps on normal play and discard the previous pose on a discontinuity.
+ let lastAction=null
+ function clearExposure(){
+   swingEnabled.value=false
+   shutter.set(0,0,0,0)
+   rider.set(0,0,0,0)
+   lineA.set(0,0,0,0);lineB.set(0,0,0,0);lite.value=0
+   limbs.elements.fill(0)
+   lastPose=lastSim=-1;lastDraw=0
+ }
+ function resetSwing(){
+   clearExposure()
+   swingFlow.value.set(.5,.5,0)
+   lastAction=null
+   if(smooth)smooth.reset()
+ }
+ function updateSwing(height,realtime){
+   const action=(k?.kestrel?.active??window.isSwing)&&window.swing
+   if(!action){
+     if(lastAction)resetSwing()
+     return
+   }
+   if(action!==lastAction){
+     clearExposure()
+     if(smooth)smooth.reset()
+     lastAction=action
+   }
+   const s=action.s
+   if(!s||s.waiting||s.grounded||gentle?.matches||window.CityQuality?.constrained||
+      k?.home?.open||k?.photo?.active||k?.menu?.open||k?.directory?.open||
+      k?.coveredTransit||k?.kestrel?.busy){
+     if(lastPose>=0||swingEnabled.value)clearExposure()
+     return
+   }
+   exposeSwing(action,height)
+   exposeLimbs(action,height,realtime)
+   const m=limbs.elements
+   swingEnabled.value=shutter.w>.01||m[3]>0||m[7]>0||m[11]>0||m[15]>0
+ }
  shader.uniforms.streetBounce=streetBounce
  shader.uniforms.naturalDay=naturalDay
  shader.uniforms.dayGlass=dayGlass
+ shader.uniforms.daylightStock=daylightStock
  // The same linear colour and history pass serve all times and weather.
  k?.daylight?.installLens?.(shader)
  k?.night?.lens?.(shader)
@@ -759,13 +1044,16 @@ function streetLens(T,renderer,scene,cam,skyAccess,clearSky=false,actorLight,k){
   if(width!==target.width||height!==target.height){target.setSize(width,height);pix.set(1/width,1/height)}
   mist.value=scene.fog?.density||0
   lens.set(cam.projectionMatrixInverse.elements[0],cam.projectionMatrixInverse.elements[5])
+  if(defines.SWING_SHUTTER)updateSwing(height,realtime)
   actorLight?.draw()
   if(smooth&&realtime===true&&smooth.value&&smooth.draw())return
   if(smooth)smooth.reset()
   renderer.setRenderTarget(target);renderer.render(scene,cam);renderer.setRenderTarget(null);renderer.render(pass,view)
  }
+ draw.limbShutter=defines.SWING_SHUTTER&&smooth?limbs:null
+ draw.swingFlow=swingFlow;draw.resetSwing=resetSwing
  draw.streetBounce=streetBounce
- draw.response=response;draw.naturalDay=naturalDay;draw.dayGlass=dayGlass;draw.airLight=airLight;draw.closeLight=closeLight;draw.radiance=radiance;draw.bounce=bounce;draw.day=day;draw.direct=direct
+ draw.response=response;draw.naturalDay=naturalDay;draw.dayGlass=dayGlass;draw.daylightStock=daylightStock;draw.airLight=airLight;draw.closeLight=closeLight;draw.radiance=radiance;draw.bounce=bounce;draw.day=day;draw.direct=direct
  draw.target=target;draw.smooth=smooth;draw.footLight=footLight
  draw.prepare=(issue=renderer.compileAsync.bind(renderer))=>Promise.all([issue(pass,view),smooth&&smooth.prepare(issue)])
  return draw

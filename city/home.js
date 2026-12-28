@@ -221,9 +221,19 @@
    ['sky','Midtown'],['square','Times Square'],['park','Central Park'],
    ['terminal','Grand Central'],['soho','Greene Street'],['harbor','New York Harbor']
  ]
+ const swingTip='Hold the left mouse button to swing. Let go as your feet rise, then hold again to catch the next building.'
+ const wingTips=[
+   'Keep holding to chain swings. Hold A or D near a cross street to turn the corner.',
+   'Press E to flip, Shift to dive or the right mouse button to zip to the aiming ring.',
+   'From a wall, hold W to climb. Hold the right mouse button to pull up to the roof.',
+   'Press K to end your swing here. Press K again on foot or in flight to switch back.',
+   'Press R to try the launch again. Press I to see all the swing controls.'
+ ]
  const stops=[
    ['1','Greene Street','SoHo','Walk','soho','Click to look around. Move with WASD, hold Shift to run and press Space to jump.'],
    ['drive/fifth','Fifth Avenue','Midtown','Drive','sky','Accelerate with W, steer with A and D, and use S to brake. Press I for driving controls.'],
+   ['swing','Fifth Avenue','Kestrel · Midtown','Swing','sky',swingTip],
+   ['swing/times','Times Square','Kestrel · Theater District','Swing','square',swingTip],
    ['bethesda','Bethesda Fountain','Central Park','Walk','park','Press G to find Bow Bridge or the zoo. You can jump straight there or follow the paths.'],
    ['times','Times Square','Theater District','Walk','square','Press N to change the time of day or try the lights after rain.'],
    ['concourse','Grand Central','Midtown East','Walk','terminal','Press U to find a train, a ferry, a taxi shift or a bike delivery.'],
@@ -239,6 +249,7 @@
    if(p.active){
      const mode=stopFor(location.hash)[3],b=i=>p.label(i)
      const prefix=mode==='Drive'?b(7)+' to accelerate and '+b(6)+' to brake. ':
+        mode==='Swing'?'Hold '+b(7)+' to swing, '+b(6)+' to zip. Press '+b(2)+' to flip or D-pad '+b(15)+' to end your swing. ':
         mode==='Fly'?b(7)+' to climb and '+b(6)+' to descend. ':
         mode==='Take the J'?b(2)+' to board at an open door. '+b(5)+' changes seats. ':
         mode==='Ferry'?'Walk on deck with the left stick. '+b(1)+' returns to shore. ':
@@ -251,6 +262,7 @@
    }else tip.textContent=stopFor(location.hash)[5]
  }
  const hints=[
+   'On foot or in flight, press K to swing from your current spot. Press K again to switch back.',
    'Press U to find train platforms, ferry landings and jobs around the city.',
    'Press P for the camera. Frame a shot, then try the time and weather controls with N.',
    'Press G to search for a street, landmark or neighborhood.',
@@ -279,18 +291,27 @@
    plate(home,id)
    by('mn-place-title').textContent=label
  }
+ const tipFor=id=>stops.find(stop=>stop[0]===id)?.[5]||hints[0]
  function stopFor(hash){
-   const id=hash.replace(/^#/,'')
+   const route=hash.replace(/^#/,'')
+   const id=/^swing(?:\/[a-z]+)?\/?$/i.test(route)?route.toLowerCase().replace(/\/$/,''):route
    const preset=stops.find(a=>a[0]===id)
    if(preset||!id)return preset||stops[0]
-   if(/^drive/.test(id))return [id,'On the road','Manhattan','Drive','sky',stops[1][5]]
-   if(id==='bowery-return')return [id,'Bowery','J train to Canal Street','Take the J','soho',stops[5][5]]
-   if(/^ride\/(whitehall|liberty)\//.test(id))return [id,'On the water','New York Harbor','Ferry','harbor',stops[6][5]]
+   if(id.startsWith('swing/')){
+     const spot=id.split('/')[1]
+     if(spot==='lights')return [id,'Times Square','Kestrel · Theater District','Swing','square',wingTips[2]]
+     if(spot==='empire')return [id,'Empire State Building','Kestrel · Midtown','Swing','sky',swingTip]
+     if(spot==='midtown'||spot==='alley')return [id,'Midtown','Kestrel · Manhattan','Swing','sky',spot==='alley'?wingTips[2]:swingTip]
+     return [id,'Fifth Avenue','Kestrel · Midtown','Swing','sky',spot==='wall'||spot==='glass'?wingTips[2]:swingTip]
+   }
+   if(/^drive/.test(id))return [id,'On the road','Manhattan','Drive','sky',tipFor('drive/fifth')]
+   if(id==='bowery-return')return [id,'Bowery','J train to Canal Street','Take the J','soho',tipFor('platform')]
+   if(/^ride\/(whitehall|liberty)\//.test(id))return [id,'On the water','New York Harbor','Ferry','harbor',tipFor('ride/liberty/3')]
    if(/^ride\/(eastRiver|southBrooklyn|astoria|soundview)\//.test(id))return [id,'On the water','East River','River ferry','harbor','Press C to sit, X to change sides or E for the nearest pier.']
    if(id.startsWith('ride/')||id==='carousel')return [id,'On a ride','Manhattan','Ride',vista(id),'Use the mouse to look around. Press T to end the ride.']
    if(/^courier(?:\/|$)/.test(id))return [id,'Bike courier','Manhattan','Bike','square','Press W to pedal and S to brake. Stop at each delivery pin.']
    if(/^tour(?:\/|$)/.test(id))return [id,'Taxi ride','Manhattan','Taxi tour','square','Press C to switch cameras or V to leave the tour.']
-   if(/^(taxi|trial)(?:\/|$)/.test(id))return [id,id.startsWith('taxi')?'Taxi shift':'Time trial','Manhattan','Drive','square',stops[1][5]]
+   if(/^(taxi|trial)(?:\/|$)/.test(id))return [id,id.startsWith('taxi')?'Taxi shift':'Time trial','Manhattan','Drive','square',tipFor('drive/fifth')]
    return [id,'Manhattan','New York City','Explore',vista(id),hints[0]]
  }
  function landing(hash){
@@ -299,7 +320,7 @@
    by('mn-area').textContent=area
    plate(load,pic)
    let step=0
-   const messages=[tip,...hints.filter(t=>t!==tip)]
+   const messages=[tip,...(mode==='Swing'?[swingTip,...wingTips]:hints).filter(t=>t!==tip)]
    const help=one(load,'.mn-tip')
    help.textContent=tip
    if(window.CityPad?.active)padHints(CityPad)
@@ -315,7 +336,7 @@
    ['Explore',[
      ['Move','W A S D',18],['Look','Mouse',19],['Run','Shift',7],['Jump','Space',0],
      ['Interact','E',2],['Drive','V',3],['Change camera','C',5],['Fly','F',4],
-     ['Find activities','U',12],['Open the map','G',8],['Pause','Esc',9],
+     ['Swing here','K',15,'D-pad '],['Find activities','U',12],['Open the map','G',8],['Pause','Esc',9],
      ['Weather / photo','N / P',9,'Via ']
    ]],
    ['Drive',[
@@ -337,7 +358,15 @@
    ]],
    ['Fly',[
      ['Take off','F',4],['Fly','W A S D',18],['Look','Mouse',19],['Climb','Space',7],['Descend','Ctrl',6],
-     ['Boost','Shift',4,'Hold '],['Land','F',1],['Map','G',8],['Find activities','U',12]
+     ['Boost','Shift',4,'Hold '],['Land','F',1],['Swing here','K',15,'D-pad '],['Map','G',8],['Find activities','U',12]
+   ]],
+   ['Swing',[
+     ['Hold to swing','Left mouse',7],['Zip / pull up','Right mouse',6],
+     ['Steer / climb','W A S D',18],['Look','Mouse',19],
+     ['Jump / kick off','Space',0],['Flip','E',2],['Dive / drop','Shift',1],
+     ['Boost / wall run','Hold Q',4,'Hold '],['Reel in','Hold F',5,'Hold '],
+     ['Walk / crawl','Hold C',18,'Tilt '],['Reset launch','R',3],
+     ['End swing','K',15,'D-pad '],['Pause','Esc',9]
    ]],
    ['Map',[
      ['Open map','G',8],['Pan','Drag',18],['Zoom','Wheel',[6,7]],['Point or pick','Click',0],
@@ -404,7 +433,9 @@
      guideFrom=screen
      const w=window.walk,k=w?.k,car=w?.motor?.()
      const riding=k?.passenger||k?.skiff||k?.carousel||k?.tram?.riding||k?.railRide?.riding||k?.busRide?.riding||w?.liftState?.()
-     guideTab(car?.driving&&!car.state?.tour?1:k?.bikeRide?.riding?2:riding||car?.state?.tour?3:k?.flying?4:0)
+     const mode=k?.kestrel?.active?'Swing':car?.driving&&!car.state?.tour?'Drive':k?.bikeRide?.riding?'Bike':
+       riding||car?.state?.tour?'Rides':k?.flying?'Fly':'Explore'
+     guideTab(bindings.findIndex(([tab])=>tab===mode))
    }
    if(active==='confirm'){
      apply=page
@@ -443,13 +474,14 @@
    Q.reset()
    tone('back');mix()
    by('pause-toggle').blur()
+   if(action==='swing')window.walk?.k.kestrel?.toggle()
    if(action==='activities')window.walk?.k.menu?.browse()
    if(action==='map')window.walk?.k.directory?.show()
    if(action==='scene')window.walk?.k.menu?.show('scene')
    if(action==='photo')window.walk?.k.menu?.launch('photo')
    if(action==='help')by('motor-controls')?.click()
  }
- function pause(){
+ function pause(page){
    if(!inGame||home.open||document.querySelector('dialog[open]')||window.walk?.k.arrival?.active)return false
    const w=window.walk
    w.keys.clear();w.releaseCursor()
@@ -457,9 +489,24 @@
    Q.reset()
    const car=w.motor?.()
    one(home,'[data-overlay="help"]').hidden=!car?.driving||!!car.state?.tour
+   const swing=one(home,'[data-overlay="swing"]')
+   const mode=w.k.kestrel
+   if(swing){
+     swing.hidden=!mode||!!mode.busy
+     if(!swing.hidden){
+       const reason=mode.active?'':mode.blocked()
+       swing.disabled=!!reason
+       one(swing,'span').textContent=mode.active?'End swing':'Swing here'
+       one(swing,'kbd').hidden=!!reason
+       let detail=one(swing,'small')
+       if(reason&&!detail){detail=document.createElement('small');swing.append(detail)}
+       if(detail){detail.hidden=!reason;detail.textContent=reason}
+     }
+   }
    by('mn-paused').hidden=false;by('mn-start').hidden=true
    home.setAttribute('aria-label','Pause menu')
    home.showModal();go('main')
+   if(page==='controls')go('controls')
    unlock();mix()
    return true
  }
@@ -572,9 +619,10 @@
    }
    if(k==='Escape'){handle(back);return}
    if(inGame&&screen==='main'){
-      const page={KeyU:'activities',KeyG:'map',KeyN:'scene',KeyP:'photo',KeyI:'help'}[k]
+      if(k==='KeyI'&&window.walk?.k.kestrel?.active){handle(()=>go('controls'));return}
+      const page={KeyU:'activities',KeyG:'map',KeyN:'scene',KeyP:'photo',KeyI:'help',KeyK:'swing'}[k]
       const button=page&&one(by('mn-paused'),'[data-overlay="'+page+'"]')
-      if(button&&!button.hidden){handle(()=>resume(page));return}
+      if(button&&!button.hidden&&!button.disabled){handle(()=>resume(page));return}
    }
    if(k==='Enter'&&e.target===home){handle(()=>{if(screen==='main')inGame?resume():start('1')});return}
    if(!['ArrowDown','ArrowUp','ArrowRight','ArrowLeft','KeyW','KeyS'].includes(k))return
@@ -600,7 +648,7 @@
      return
    }
    const actions=all(one(home,'[data-page="'+screen+'"]'),'button,input,a').filter(el=>
-     !el.closest('[hidden]')&&(!fields.contains(el)||el.getAttribute('aria-pressed')==='true'||el===active))
+     !el.disabled&&!el.closest('[hidden]')&&(!fields.contains(el)||el.getAttribute('aria-pressed')==='true'||el===active))
    const current=actions.indexOf(active)
    actions[(current<0?0:current+step+actions.length)%actions.length]?.focus()
  },true)

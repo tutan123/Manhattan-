@@ -12,3 +12,7 @@ Copyright © 2026 Blendi. [MIT](LICENSE) covers Manhattan’s original code, doc
 * **Finished game only.** The full Patch build adds the Nocturne figure, driver and bike portrait with the maker’s permission. The player uses 104 synchronized effects edited from the [Sonniss GameAudioGDC collection](https://sonniss.com/gameaudiogdc/). Those recordings remain subject to the [bundle licence](https://sonniss.com/gdc-bundle-license/). No licence to redistribute them as sounds or train models on them is granted. These inputs and the combined gameplay file stay outside the source tree. See [the build-only asset list](MISSING_ASSETS.md#what-the-patch-build-adds).
 
 [ASSET_NOTICES.json](ASSET_NOTICES.json) gives sources, changes and hashes for the data files and covers selected embedded items. [MISSING_ASSETS.md](MISSING_ASSETS.md) describes optional additions, compatible alternatives and the private reference build. Keep any additional licences with the files they cover. A matching digest identifies a file and establishes no right to distribute it.
+
+## Kestrel
+
+The Manhattan team authored the movement, rig and procedural body. The project edited six sound effects from OpenAI Sound foley. The city notices above also cover the movement collision layer. The optional fitted suit uses a project illustration converted with Meshy 7.5 through fal. Its model and textures stay out of the source checkout and are separate from the MIT licence. See [people](docs/people.md#kestrel), [audio](docs/audio.md#kestrel) and [city](docs/city.md#kestrel).

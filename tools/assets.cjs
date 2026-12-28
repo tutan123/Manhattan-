@@ -5,13 +5,13 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..')
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex')
 const check=(t,m)=>{if(!t)throw Error(m)}
-const allowed=/^(?:(?:city|parts|districts|data)\/)?[A-Za-z0-9_-][\w.-]*\.(?:cjs|html|css|js|bin|json|webp|png|jpg|ogg|pak|txt|cmd)$/
-const extra=/^data\/[\w-]+\.(?:json|ogg|bin|jpg|png|webp)$/
+const allowed=/^(?:(?:city|parts|districts|data|swing|swing\/sound)\/)?[A-Za-z0-9_-][\w.-]*\.(?:cjs|html|css|js|bin|json|webp|png|jpg|ogg|pak|txt|cmd)$/
+const extra=/^swing\/fitmesh\.bin$|^data\/[\w-]+\.(?:json|ogg|bin|jpg|png|webp)$/
 
 function read(dir,name,optional=false){
  check(allowed.test(name),'Unexpected file '+name)
- const sub=path.dirname(name)
- for(const at of [dir,...(sub==='.'?[]:[path.join(dir,sub)])]){
+ const segments=name.split('/').slice(0,-1)
+ for(const at of [dir,...segments.map((_,i)=>path.join(dir,...segments.slice(0,i+1)))]){
    const st=fs.lstatSync(at,{throwIfNoEntry:false})
    if(!st&&optional)return
    check(st?.isDirectory()&&!st.isSymbolicLink(),'Need a regular input folder for '+name)
@@ -137,7 +137,7 @@ function withNotes(base,q){
    description:'Installed assets in this local Manhattan build. Preserve the credits and applicable third-party terms. Confirm permissions separately, including for any replacement or changed files.',
    modifiedGameFiles:q.changed,files:{},embedded:{}}
  for(const [name,buf] of out){
-   if(!name.startsWith('data/')){
+   if(!name.startsWith('data/')&&!/^swing\/.+\.(?:bin|ogg)$/.test(name)){
      const record=notes.embedded[name]
      if(record){
         const sha256=hash(buf),bytes=buf.length
@@ -177,7 +177,7 @@ function write(output,files){
  check(rel==='..'||rel.startsWith('..'+path.sep)||path.isAbsolute(rel),'Choose a sibling folder outside this checkout')
  for(const [name,b] of files)check(allowed.test(name)&&Buffer.isBuffer(b),'Unexpected build member '+name)
  fs.mkdirSync(dst)
- for(const name of new Set([...files.keys()].map(path.dirname)))if(name!=='.')fs.mkdirSync(path.join(dst,name))
+ for(const name of new Set([...files.keys()].map(path.dirname)))if(name!=='.')fs.mkdirSync(path.join(dst,name),{recursive:true})
  for(const [name,b] of files){
    const target=path.join(dst,name)
    fs.writeFileSync(target,b,{flag:'wx'})
@@ -269,11 +269,11 @@ function audit(base,{index=false,entries}={}){
  const manifestName='tools/assets.json',paths=new Map(),names=new Set(),dirs=new Set()
  for(const r of [...m.game,...m.support,{name:manifestName}]){
    const n=r.name
-   check(/^(?:(?:city|data|districts|parts|sources|tools|docs)\/)?[A-Za-z0-9_-][\w.-]*$/.test(n)||
+   check(/^(?:(?:city|data|districts|parts|sources|tools|docs|swing|swing\/sound)\/)?[A-Za-z0-9_-][\w.-]*$/.test(n)||
      n==='.gitignore'||n==='.gitattributes','Invalid review path '+n)
    check(!names.has(n.toLowerCase()),'Duplicate review path '+n)
    names.add(n.toLowerCase());paths.set(n,r)
-   if(n.includes('/'))dirs.add(n.split('/')[0])
+   if(n.includes('/')){dirs.add(n.split('/')[0]);dirs.add(path.posix.dirname(n))}
  }
  const privateNames=new Set([...m.optional,...m.reference].filter(r=>!paths.has(r.name)).map(r=>r.name.toLowerCase()))
  const masters=new Set([...m.optional,...m.reference].map(r=>r.sha256))
@@ -289,7 +289,7 @@ function audit(base,{index=false,entries}={}){
        const n=sub?sub+'/'+f.name:f.name
        if(n==='.git')continue
        if(f.isSymbolicLink()){report.links.push(n);continue}
-       if(!sub&&dirs.has(n)&&f.isDirectory()){list(n);continue}
+       if(dirs.has(n)&&f.isDirectory()){list(n);continue}
        if(paths.has(n)&&f.isFile())continue
        unexpected(n+(f.isDirectory()?'/':''))
      }
@@ -298,12 +298,13 @@ function audit(base,{index=false,entries}={}){
  }
  const parents=new Set()
  for(const n of dirs){
+   if(n.includes("/")&&!parents.has(path.posix.dirname(n)))continue
    const st=fs.lstatSync(path.join(base,n),{throwIfNoEntry:false})
    if(st?.isDirectory()&&!st.isSymbolicLink())parents.add(n)
  }
  for(const [name,row] of paths){
    const step=staged?.get(name)
-   if(staged&&!step||name.includes('/')&&!parents.has(name.split('/')[0])){report.missing.push(name);continue}
+   if(staged&&!step||name.includes('/')&&!parents.has(path.posix.dirname(name))){report.missing.push(name);continue}
    const file=path.join(base,name),st=fs.lstatSync(file,{throwIfNoEntry:false})
    if(!st){report.missing.push(name);continue}
    if(!st.isFile()||st.isSymbolicLink()||step&&!/^100(644|755)$/.test(step.mode)){
@@ -357,13 +358,13 @@ function compare(base,folder,{source,only,audio=false,full=false}={}){
    note:'A byte match does not grant distribution rights. Review the selection and its credits for the intended delivery.'}
  const names=new Set([...m.optional,...m.reference].map(r=>r.name.toLowerCase()))
  const masters=new Set([...m.optional,...m.reference].map(r=>r.sha256))
- const dirs=new Set([...plan.keys()].filter(n=>n.includes('/')).map(n=>n.split('/')[0]))
+ const dirs=new Set([...plan.keys()].filter(n=>n.includes('/')).flatMap(n=>[n.split('/')[0],path.posix.dirname(n)]))
  const found=new Set()
  function inspect(sub=''){
    for(const f of fs.readdirSync(path.join(folder,sub),{withFileTypes:true})){
      const name=sub?sub+'/'+f.name:f.name
      if(f.isSymbolicLink()){info.links.push(name);continue}
-     if(!sub&&dirs.has(name)&&f.isDirectory()){inspect(name);continue}
+     if(dirs.has(name)&&f.isDirectory()){inspect(name);continue}
      if(!plan.has(name)||!f.isFile()){
        const group=names.has(name.toLowerCase())?info.privateFiles:info.extra
        group.push(name+(f.isDirectory()?'/':''))

@@ -132,7 +132,7 @@ The original private version used `sources/birdseye.cjs` in the development tree
 
 ### Remake the menu and photo album
 
-The six new menu pictures and the album in this source edition come from **this game's renderer** with all 33 optional assets absent. To check which camera presets are used, run `node sources/views.cjs --list`. The album follows the 30 camera and time-of-day challenges in `city/photo.js`. The menu uses three street-level views and three custom aerial positions. These are new renders. The historic private photos of the game have different framing and their exact settings are unknown.
+The six new menu pictures and the album in this source edition come from **this game's renderer** without the 33 add-ons available when the images were made. To check which camera presets are used, run `node sources/views.cjs --list`. The album follows the 30 camera and time-of-day challenges in `city/photo.js`. The menu uses three street-level views and three custom aerial positions. These are new renders. The historic private photos of the game have different framing and their exact settings are unknown.
 
 Use a clean local copy with the default graphics and all original source files. Start `node server.cjs 8876` in one terminal. Rendering requires a WebGL 2 desktop with hardware acceleration, Node 24, Playwright (tested with 1.62.1) and Chrome. Keep these build dependencies outside the checkout. For instance, put the source edition in a scratch folder and install `playwright@1.62.1` in its parent so Node can find it. Running the game or listing the presets needs no Playwright.
 

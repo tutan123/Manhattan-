@@ -24,6 +24,14 @@ or internet connection is needed to play once Node.js is installed.
 Opening index.html directly skips that server. If port 8876 is busy,
 use a different number in both the command and the address.
 
+Swing through Manhattan
+Start above Fifth Avenue at http://127.0.0.1:8876/#swing or switch
+outdoors on foot or in flight with K or D-pad Right. Switch back the
+same way. At street level you can walk. In midair you can fly.
+Hold left mouse or RT to swing. Release as you rise for height.
+Hold right mouse or LT to zip. Use A and D or the left stick to steer.
+Press E or X to flip in the air. Press I to see controls.
+
 Explore
 Click the street to look around with the mouse. Use WASD to move.
 Hold Shift to run and press Space to jump.

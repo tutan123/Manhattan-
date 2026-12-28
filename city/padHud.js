@@ -162,7 +162,7 @@ function gameplay(list){
     return
   }
   const air=k.flying&&idx('KeyF')===1
-  const order=air?[18,7,6,4,1,19]:[18,19,7,6,0,1,2,5,10]
+  const order=air?[18,7,6,15,4,1,19]:[18,19,7,6,0,15,1,2,5,10]
   const picks=hints(list,order,new Set(['KeyJ','KeyK','KeyT']),7)
   // An action at the reticle already has an invitation in a gold panel.
   const items=picks.filter(([i,t])=>!(i===idx('KeyE')&&t!=='Interact'&&i!==1))
@@ -225,7 +225,9 @@ function menu(){
        const label=kbd.parentElement,first=label.textContent.slice(kbd.textContent.length).split('·')[0].trim()
        if(!first)continue
        mute(label)
-       mount(label.parentElement,el('strong','cp-caption',first),label.nextSibling)
+       const hint=el('strong','cp-caption',first)
+       if(kbd.closest('[data-launch="swing"]'))hint.prepend(key(15),document.createTextNode(' '))
+       mount(label.parentElement,hint,label.nextSibling)
     }
   }else{
     const rec=panel.querySelector('.game-record')

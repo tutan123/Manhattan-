@@ -1,5 +1,5 @@
 {
-  "description": "Sources and changes for each installed data file. See NOTICES.md and credits.html for scope and third-party terms. Optional files have separate records in tools/assets.json. The embedded section identifies selected code, data, adaptations and reference comments by line number and hostname. Catalog review dates need not match the original survey vintage.",
+  "description": "Sources and changes for each installed data file. See NOTICES.md and credits.html for scope and third-party terms. Optional files have separate records in tools/assets.json. The embedded section identifies selected code, data, adaptations and reference comments by line number and hostname. Catalog review dates need not match the original survey vintage. Swing collision geometry and the six Kestrel cues appear under their swing/ paths.",
   "files": {
     "data/aerial-0.webp": {
       "bytes": 308804,
@@ -6483,6 +6483,97 @@
       ],
       "changes": "Clipped, projected and packed geometry, styles, streets, park meshes, trees and fittings into 160 m cells. Interpreted selected planting areas from aerial imagery. Fitted MTA entrances, station names and route labels. Simulated people, lane paths and traffic.",
       "review": "Cache matches NYC DCP geometry summaries across four boroughs. Original acquisition date unknown. See docs/transit.md for Open NY snapshot and MTA name, sign and route review. Check the imagery access terms in docs/city.md and the separate land cover input."
+    },
+    "swing/blocks.bin": {
+      "bytes": 6205360,
+      "sha256": "18e890cf25f6d5f699bf22e39f2e51ee2b227f800243542cee830d36dfeef3ca",
+      "sources": [
+        {
+          "author": "Manhattan project and city data contributors",
+          "title": "Building volumes and authored details",
+          "url": "docs/city.md",
+          "license": "Upstream data terms. Keep the geographic credits in credits.html."
+        }
+      ],
+      "changes": "Prism collision layer for movement and swing anchors, derived from city.json, soho.json, world.pak, city-rows.bin, relief.bin, silhouette.bin and building scripts. Refer to the data/ records for individual sources."
+    },
+    "swing/sound/cast1.ogg": {
+      "bytes": 10367,
+      "sha256": "6206157cd1c6678a7e8e88b21deaf4068aca1d05ba7b27c66fc694fbfad5958e",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
+    },
+    "swing/sound/cast2.ogg": {
+      "bytes": 9952,
+      "sha256": "19c1c5ec6fd1fb75b1ff9326bafc2bfab574381c651765ab85c977ae28d355b2",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
+    },
+    "swing/sound/grip1.ogg": {
+      "bytes": 9615,
+      "sha256": "d5bacfe37aa6a61f5e09ff4a40d329d9118f17a79f3ed10176137e75c0ae20ce",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
+    },
+    "swing/sound/release1.ogg": {
+      "bytes": 8160,
+      "sha256": "ba6d1fb7886021aa8d961a873e275b2f6317446fd57dc37f2c3953385e0574dc",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
+    },
+    "swing/sound/swish1.ogg": {
+      "bytes": 10872,
+      "sha256": "72ebaaddf4d52efb813e8518988a867dba5158e88bfcb34cb1f063b2ddc62e63",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
+    },
+    "swing/sound/swish2.ogg": {
+      "bytes": 10844,
+      "sha256": "9af5cfcf00d92042d418379997e94992daeeee2025261ad032988ec43423e736",
+      "sources": [
+        {
+          "author": "Manhattan project",
+          "title": "Kestrel movement effects",
+          "url": "docs/audio.md#kestrel",
+          "license": "Project-owned effects. See NOTICES.md."
+        }
+      ],
+      "changes": "Six mono cues edited from five OpenAI Sound foley takes and encoded as 48 kHz Vorbis."
     }
   },
   "embedded": {
@@ -6643,8 +6734,8 @@
       ]
     },
     "city/daylight.js": {
-      "bytes": 58005,
-      "sha256": "5497cbc83009c0365e0579bf6787dbe7fd417aa4b78b3631422431edfc6b568f",
+      "bytes": 58534,
+      "sha256": "2a9645699887f36e05b6a6c1a4c33f5ab01375141536b8b1b69c8498157da0aa",
       "sources": [
         {
           "author": "David Hoskins",
@@ -7171,8 +7262,8 @@
       "review": "Retain the David Hoskins notice with the shader sources and packed variants. Check adaptation history."
     },
     "city/skyline.js": {
-      "bytes": 52124,
-      "sha256": "fe26842727969487e73baf87d506c4f30a7c48389cbdf060809ce6cee141e514",
+      "bytes": 52351,
+      "sha256": "e48c260a0012028306b83c95f9e3c66777ded6c8d1d03f9235ee305e811aa7bc",
       "sources": [
         {
           "author": "David Hoskins",
@@ -8995,8 +9086,8 @@
       "review": "Retain the David Hoskins notice with the shader sources and packed variants. Check adaptation history."
     },
     "districts/oneworld.js": {
-      "bytes": 89797,
-      "sha256": "14395a8d8cbd64493821f9d80615d2987911bb17dadb4024277f74e6b30b9663",
+      "bytes": 91269,
+      "sha256": "4b9bbbea3814ea415f9093031df37ff41346f253dce2bfd19bce9a4292fea9f8",
       "sources": [
         {
           "author": "David Hoskins",
@@ -9659,8 +9750,8 @@
       "review": "Retain the David Hoskins notice with the shader sources and packed variants. Check adaptation history."
     },
     "main.js": {
-      "bytes": 58166,
-      "sha256": "70e262acb2242ca5564545d6722cf8aae100473d12f7ad23efcad145cfbc0171",
+      "bytes": 60559,
+      "sha256": "09f487bfa6b2523fe4812be899511cd52ba196abfccbccf12a0ea696e4b039f2",
       "sources": [
         {
           "author": "David Hoskins",

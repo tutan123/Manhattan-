@@ -464,7 +464,12 @@ function citySurface(T,pads,tints,k){
        // share a pixel with many square metres of shaded window. Keep
        // the specular energy of curtain walls considerably more neutral.
        float haze=smoothstep(.21,.67,metric);
-       float facing=max(dot(aN,normalize(vec3(-.395,1.18,.84))),.0);
+       // Keep the broad façade response on the same sun as the live
+       // shadows. A fixed afternoon light flips the far side at dawn.
+       float facing=0.;
+       #if NUM_DIR_LIGHTS > 0
+         facing=max(dot(aN,directionalLights[0].direction*mat3(viewMatrix)),.0);
+       #endif
        float litFace=smoothstep(.125,.593,facing);
        vec3 tone=vec3(.653,.709,.726)+vec3(1.18,1.061,.958)*litFace;
        base*=mix(vec3(1.),tone,haze*(curtain?.27:1.));

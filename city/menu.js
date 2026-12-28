@@ -129,7 +129,7 @@
        r.control.hidden=!visible
        if(visible)n++
        // Do not silently erase a fare, a delivery or the current tour.
-       r.control.disabled=active&&r.id!=='photo'&&r.id!=='album'
+       r.control.disabled=!!r.disabled||active&&r.id!=='photo'&&r.id!=='album'
      }
      each('[data-shelf]',b=>pressed(b,b.dataset.shelf===section))
      $('activity-count').textContent=n+' '+(n===1?'activity':'activities')
@@ -167,7 +167,10 @@
        if(!same)pack.append(el)
        const current=r.id==='cage'&&k.hoops?.active?'Leave the court':r.id==='pickleball'&&k.rally?.active?'Leave the match':r.id==='skate'&&k.rink?.active?'Take off skates':''
        const summary=el.querySelector('em')
-       if(current){
+       const reason=r.id==='swing'&&k.kestrel.blocked?.()
+       if(reason){
+         r.disabled=true;r.help=reason;r.key=''
+       }else if(current){
          r.help='Continue on foot';r.key=''
        }else if(r.id==='cage'&&k.hoops.best)r.place+=' · Best '+k.hoops.best+'/15'
        else if(r.id==='skate'&&k.rink.state.best)r.place+=' · Best '+k.rink.state.best.toFixed(2)+' s'
@@ -215,7 +218,11 @@
    }
    function exploreMatch(text){
      const words=normalize(text).split(' ')
-     return rows.some(r=>words.every(w=>r.index.includes(w)))
+     // A quick start can reach map search before either tab was drawn.
+     return (rows.length?rows:catalog.list()).some(r=>{
+       const index=r.index??normalize(r.terms)
+       return words.every(w=>index.includes(w))
+     })
    }
    function browse(text=''){
      if(panel.open&&page==='play')tabs('play')
@@ -267,7 +274,7 @@
      document.activeElement?.blur()
    }
    function open(key='scene'){
-     if(k.directory?.open||k.driveHelp?.open||k.photo?.active)return
+     if(k.directory?.open||k.driveHelp?.open||k.photo?.active||k.kestrel?.busy)return
      if(sampling)preview(null)
      if(panel.open&&page===key){close();return}
      if(!panel.open){
@@ -330,13 +337,17 @@
      rows.find(r=>r.id===id)?.control.focus({preventScroll:true})
    }
    function launch(mode,course=0){
-     if(k.fares?.active&&!['photo','album'].includes(mode))return
+     if(k.kestrel?.busy||k.fares?.active&&!['photo','album'].includes(mode))return
      close()
+     if(mode==='swing')return k.kestrel?.toggle()
+     if(mode==='drive')return k.directory?.show(true)
+     if(mode==='photo'||mode==='album')return k.photo?.open(mode==='album')
+     // These activities can put the player directly into a match or
+     // vehicle. Map destinations release the swing in directory.jump.
+     if(k.kestrel?.active&&(Object.hasOwn(names,mode)||['cage','pickleball','skate'].includes(mode)))k.kestrel.leave(true)
      if(mode==='cage')return k.hoops?.prompt()?k.hoops.toggle():k.directory?.select('cage')
      if(mode==='pickleball')return k.rally?.prompt()?k.rally.toggle():k.directory?.select('pickleball')
      if(mode==='skate')return k.rink?.prompt()?k.rink.toggle():k.directory?.select('skate')
-     if(mode==='drive')return k.directory?.show(true)
-     if(mode==='photo'||mode==='album')return k.photo?.open(mode==='album')
      if(!Object.hasOwn(names,mode)){
        const r=rows.find(r=>r.id===mode)
        if(r)k.directory?.select(mode,r.title,r.key?r.key+' · '+r.help:r.help)

@@ -32,6 +32,13 @@ async function start(){
  // choice still precedes all texture uploads, shader setup and world work.
  catalog.catch(()=>{})
  await home.gate
+ const launch=window.CityKestrel?.stop()
+ const preloadKestrel=launch?window.CityKestrel.load():null
+ preloadKestrel?.catch(()=>{})
+ // Movement reveals both the swing and the free-flight view on first use.
+ // Reserve the unprimed path for explicit diagnostic runs.
+ if(launch&&!params.has('instant'))params.delete('quickStart')
+ if(launch&&params.has('instant'))params.set('quickStart','1')
  begun=performance.now()
  const display=quality.lock(),eco=display.tier!=='high'
  const baking=params.has('bake')
@@ -372,6 +379,7 @@ async function start(){
  await districts
  timings.scripts=ms()
  const nav=controls(k)
+ const kestrel=k.kestrel=window.CityKestrel(k,nav,primeKestrel)
  const rinkHud=window.CityRinkHud?.(k)
  k.deferInitialRows=true
  const step=async id=>{k.flush();timings[id]=ms();await pause()}
@@ -540,7 +548,8 @@ async function start(){
  // first completed tile set, including any requested interiors.
  let initialReady
  k.initialArea=new Promise(resolve=>{initialReady=resolve})
- k.directory?.jump(location.hash.slice(1))
+ if(launch)await kestrel.boot(launch,preloadKestrel)
+ else k.directory?.jump(location.hash.slice(1))
  nav.pose()
  const warmStart=!baking&&!params.has('quickStart')&&!(k.flying&&params.has('quickSky'))
  if(warmStart&&pipelined)k.directPrograms?.seed(k.eye.x,k.eye.z)
@@ -626,7 +635,7 @@ async function start(){
  
  // Finish the current street and skyline selection, using some of the
  // existing detail retention bands. No extra survey tiles are requested.
- const initialRange=k.flying&&!params.has('quickSky')?940:warmStart?Infinity:128
+ const initialRange=launch&&!warmStart?278:k.flying&&!params.has('quickSky')?940:warmStart?Infinity:128
  const wide=k.pipeline?.stats.scope==='city'
  const viewMark=wide?.57:.78
  phase('Building nearby blocks',.43)
@@ -731,23 +740,24 @@ async function start(){
    shadows(x,z,time)
    // Place the rider and parcel before the pedestrian rig solves its
    // reach. Otherwise the parcel leads the recipient's hands by a frame.
-   const courier=!k.playerCar&&!k.photo?.active&&k.fares?.mode==='courier'&&k.bikeRide?.riding
-   const footCourier=!k.playerCar&&!k.photo?.active&&!k.fares?.active&&!!k.courierDepartures
+   const normal=!kestrel.active&&!kestrel.busy&&!k.photo?.active
+   const courier=normal&&!k.playerCar&&k.fares?.mode==='courier'&&k.bikeRide?.riding
+   const footCourier=normal&&!k.playerCar&&!k.fares?.active&&!!k.courierDepartures
    if(courier){nav.bikeAfter(activityDelta);k.fares.update(activityDelta)}
    else if(footCourier)k.fares.update(activityDelta)
    for(let fn of k.animations)fn(time,dt)
-   if(k.playerCar&&!k.photo?.active)k.fares?.update(activityDelta)
+   if(normal&&k.playerCar)k.fares?.update(activityDelta)
    k.cabView?.sync()
    k.world?.update(time,dt)
    k.night?.update(time,dt)
-   if(!k.photo?.active)nav.cabTick(time)
-   if(!k.playerCar&&!k.photo?.active){
+   if(normal)nav.cabTick(time)
+   if(normal&&!k.playerCar){
      nav.busAfter()
      if(!courier)nav.bikeAfter(activityDelta)
      nav.lakeAfter(activityDelta)
      if(!courier&&!footCourier)k.fares?.update(activityDelta)
    }
-   if(activityDelta>0&&!k.photo?.active)k.directory?.journey?.(activityDelta)
+   if(normal&&activityDelta>0)k.directory?.journey?.(activityDelta)
    k.weather?.update(time,dt)
    k.steam?.update(time,dt)
    rinkHud?.()
@@ -794,6 +804,7 @@ async function start(){
   light.camera.updateProjectionMatrix();sun.position.copy(t).addScaledVector(dir,719);sun.target.position.copy(t)
   light.bias=-.000035;light.normalBias=.061;renderer.shadowMap.needsUpdate=true
  }
+ if(launch)await kestrel.rig()
  let ferrySample
  if(parallel){
    phase('Preparing the view',viewMark)
@@ -941,6 +952,41 @@ async function start(){
      if(performance.now()>=deadline||i>=5&&clear>=3)break
    }
  }
+ // On first use, submit both the skinned rig and the line. Fence the
+ // actual draw rather than guessing at shader and texture upload times.
+ async function primeKestrel(){
+   const until=performance.now()+4800
+   // prepare.before() withholds fresh materials during asynchronous
+   // linking. A fence on that first frame may cover only the street.
+   // Keep the trial line visible until we actually submit its draw.
+   const hero=window.swing
+   let pass=0
+   do{
+     const before=k.prepare?.stats.holds
+     draw(true)
+     await submitted(until)
+     if(before===k.prepare?.stats.holds)break
+     await pause()
+   }while(++pass<32&&performance.now()<until)
+   hero.finishBoot()
+   draw(true)
+   await submitted(until)
+ }
+ if(launch&&!warmStart&&!params.has('instant')){
+   const hero=window.swing,until=performance.now()+4800
+   const pair=launch==='roof'||launch==='wall'
+   await submitted(until)
+   if(launch==='roof')hero.reset('wall')
+   for(let n=0;n<(pair?10:4);n++){
+     if(n===6)hero.reset(launch)
+     hero.frame(1/60,true)
+     tick(0,0);draw(true)
+     await submitted(until)
+     if(performance.now()>until)break
+   }
+   if(launch==='roof')hero.reset(launch)
+ }
+ if(launch)window.swing.finishBoot()
  const pub={draw,sun,k,done,errors,cam,renderer,scene,timings,...nav,tick,stats:{frames:0,fps:0}}
  booting=false
  if(!baking){
@@ -1037,7 +1083,9 @@ async function start(){
    const legends=k.playerCar?
     [[18,'','Steer'],[7,'','Accelerate'],[6,'','Brake / reverse'],[0,'Space','Handbrake'],
       [3,'KeyV','Exit'],[5,'KeyC','Camera'],[11,'','Look back'],[2,'KeyL','Headlights']]:
-    [[18,'','Move'],[19,'','Look'],[0,'Space','Jump'],[2,'KeyE','Interact'],[3,'KeyV','Drive'],[1,'KeyF','Fly'],[10,'ShiftLeft','Run']]
+    k.flying?[[1,'KeyF','Land'],[7,null,'Rise'],[6,null,'Descend'],[4,null,'Boost'],[3,'KeyV','Drive'],
+      [18,null,'Move'],[19,null,'Look'],[15,null,'Swing']]:
+    [[18,'','Move'],[19,'','Look'],[0,'Space','Jump'],[2,'KeyE','Interact'],[3,'KeyV','Drive'],[1,'KeyF','Fly'],[10,'ShiftLeft','Run'],[15,null,'Swing']]
    // Rehearse the renderer that really owns each layer. The in-game
    // strip is removed when the controller keyboard, map or pause opens.
    let surface
@@ -1117,7 +1165,8 @@ async function start(){
      }
      if(k.playerCar&&!k.playerCar.active)nav.move(.015,0)
      else if(k.playerCar)nav.move(0,previewTime)
-     nav.pose()
+     if(!launch)nav.pose()
+     else if(!revealed)window.swing.rehearse(n)
      k.travelFrame=performance.now()
      // Let traffic, lighting and street displays settle. Hold player
      // position, boarding, fare clocks and all delivery progress.
@@ -1175,6 +1224,7 @@ async function start(){
    timings.hud=[n,Math.round(peak),Math.round(performance.now()-began)]
  }
  timings.ready=ms()
+ kestrel.ready()
  window.walk=pub
  home.ready(k)
  $('load').remove()
@@ -1190,9 +1240,14 @@ async function start(){
    history.replaceState(null,'',url)
  }
  let last=performance.now(),lastDraw=0,ref=last,frames=0,simulation=previewTime
+ let swingPaused=false
  function frame(time){
   requestAnimationFrame(frame)
-  if(document.hidden||k.directory?.open||k.driveHelp?.open||home.open){
+  const paused=document.hidden||k.directory?.open||k.driveHelp?.open||home.open||kestrel.busy
+  const suspend=kestrel.active&&!!(paused||k.arrival?.active||k.menu?.open||k.photo?.active)
+  if(suspend&&!swingPaused)window.swing?.clear()
+  swingPaused=suspend
+  if(paused){
     last=ref=lastDraw=time;frames=0;quality.reset();return
   }
   if(time-lastDraw<8)return
@@ -1208,7 +1263,8 @@ async function start(){
     if(k.arrival.preparing){k.arrival.frame();lastDraw=ref=time;frames=0;return}
     if(k.playerCar&&!k.playerCar.active)nav.move(dt,simulation)
     else if(preview&&k.playerCar)nav.move(0,simulation)
-    nav.pose()
+    if(kestrel.active)window.swing.frame(0,true)
+    else nav.pose()
     const pass=k.arrival.preview?Math.min(.034,dt):0
     simulation+=pass
     tick(simulation,pass,true)
@@ -1226,7 +1282,11 @@ async function start(){
   const held=k.menu?.open||k.photo?.active
   if(held)quality.reset()
   else if(quality.auto)quality.tick(time,resize)
-  if(!held){simulation+=dt;nav.move(dt,simulation);nav.pose()}
+  if(!held){
+    simulation+=dt
+    if(kestrel.active)window.swing.frame(dt)
+    else{nav.move(dt,simulation);nav.pose()}
+  }
   const elapsed=T.MathUtils.clamp((time-lastDraw)/1000,0,.08);lastDraw=time
   if(held){
     if(!k.photo?.active)k.conditions?.update(dt)

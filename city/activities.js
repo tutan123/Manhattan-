@@ -5,6 +5,7 @@ window.CityActivities=function(k,nav){
  const groups=['All','Transit','Rides','Jobs','Sports','City life','Shows','Views']
  const keys=['all','transit','rides','jobs','sports','life','shows','views']
  const shapes={
+   swing:'M21 2l-7 8h-3l-2 4-2 4-5 1m7-5 5 2-2 5m-1-11-4 2-3-2m4-4a2 2 0 1 0 4 0 2 2 0 1 0-4 0',
    rail:'M5 15V6q0-3 7-3t7 3v9q0 3-3 3H8q-3 0-3-3Zm0-9h14m-14 6h14M12 6v6m-4 3h1m6 0h1M9 18l-3 3m9-3 3 3M6 21h12',
    bus:'M4 17V6q0-3 8-3t8 3v11H4Zm0-10h16M4 13h16M6 17v3h2v-3m8 0v3h2v-3M7 15h1m8 0h1M2 9v2m20-2v2',
    boat:'M2 20q2.5-2 5 0 2.5 2 5 0 2.5-2 5 0 2.5 2 5 0M5 17l-2-5 9-3 9 3-2 5M6 11V5h12v6m-9-6V2h6v3m-3 4v8',
@@ -54,6 +55,12 @@ window.CityActivities=function(k,nav){
    }
    // Mix types on the first screen, including immediate rides as well as
    // challenges which offer multiple starts.
+   if(k.kestrel?.toggle){
+     const active=k.kestrel.active
+     add('rides','swing','swing',active?'End swing':'Swing here',
+       active?'Kestrel · Keep exploring here':'Kestrel · Wall runs and flips',
+       'K','Switch modes','swing here swinging web zip wall run climb hero rooftops acrobatics traversal')
+   }
    boat('liberty',3,'Liberty ferry','The Battery · Ellis & Liberty Islands')
    subway('platform','J train','Canal Street → Bowery')
    job('taxi','Taxi shift','Drive a yellow cab. Pick up fares and earn tips.','Choose a starting point')

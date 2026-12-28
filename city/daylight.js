@@ -312,6 +312,14 @@
      const blueHour=smooth(alt,-11,-5)*(1-smooth(alt,-4,2))
      const elevation=k.eye?k.eye.y-(k.height?.(k.eye.x,k.eye.z)||0):0
      const aerial=uniforms.nyAltitude.value=smooth(elevation,28,245)
+     // Continental blue further up, softer cyan along the humid water
+     // line. Apply to the real sky, specular probes and distant fog alike.
+     const open=day*direct*(1-.87*dusk)*(1-.87*cloud)*(1-.68*haze)
+     if(open>0){
+       horizon.r*=1-.136*open;horizon.g*=1+.088*open;horizon.b*=1+.193*open
+       zenith.r*=1-.194*open;zenith.g*=1+.107*open;zenith.b*=1+.063*open
+       fog.r*=1-.04*open;fog.g*=1+.122*open;fog.b*=1+.219*open
+     }
      const weight=.61*haze+.78*weather-.4*haze*weather
      gray.setRGB(.237,.266,.304).multiply(skyLight)
      fog.lerp(gray,clamp(weight)).multiplyScalar(1-.135*aerial)
@@ -467,6 +475,7 @@
      float warm=nyDusk*pow(shine,3.)*clear;
      vec3 vapor=nyCloudTint*tone;
      vapor+=vec3(.301,.091,.027)*warm*(.51+.76*tone);
+     vapor*=1.+.246*nyDay*nyDirect*clear*(1.-nyDusk)*smoothstep(.14,.72,tone);
      // Thin cloud edges transmit part of the warm, backlit horizon.
      vapor=mix(vapor,max(vapor,c*vec3(.976,.838,.719)),nyDusk*shine*(1.-cloud*cloud));
      vapor+=vec3(.012,.007,.004)*nyNight*low;

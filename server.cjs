@@ -2,6 +2,9 @@
 const fs=require('fs'),path=require('path'),http=require('http'),zlib=require('zlib')
 const types={css:'text/css; charset=utf-8',html:'text/html; charset=utf-8',js:'text/javascript; charset=utf-8',json:'application/json',png:'image/png',jpg:'image/jpeg',webp:'image/webp',hdr:'application/octet-stream',bin:'application/octet-stream',ogg:'audio/ogg',mp3:'audio/mpeg'}
 const cache=new Map()
+// The optional traversal mode is served on first use. Keep fit tools,
+// design studies and development scripts out of the static routes.
+const kestrel=/^swing\/(?:[a-z]+\.js|blocks\.bin|fitmesh\.bin|sound\/(?:cast[12]|grip1|release1|swish[12])\.ogg)$/
 let table=null,packed=null,time=0
 // Stop the read when a flight aborts a pending request. An unconsumed
 // pipe would otherwise keep a handle to the previous archive on Windows.
@@ -37,7 +40,7 @@ const server=http.createServer((req,res)=>{
  const hit=key.match(/^tiles\/(-?\d+_-?\d+)\.json$/)
  if(hit)return tile(hit[1],res)
  let name=path.join(__dirname,key)
- if(!/^(?:[\w-]+\.(?:html|css|js)|(?:parts|data|districts|city)\/[\w.-]+\.(?:js|jpg|json|png|webp|hdr|mp3|ogg|bin))$/.test(key)||!fs.existsSync(name)){res.writeHead(404);return res.end('Missing')}
+ if(!/^(?:[\w-]+\.(?:html|css|js)|(?:parts|data|districts|city)\/[\w.-]+\.(?:js|jpg|json|png|webp|hdr|mp3|ogg|bin))$/.test(key)&&!kestrel.test(key)||!fs.existsSync(name)){res.writeHead(404);return res.end('Missing')}
  const st=fs.statSync(name),etag='"'+st.size+'_'+st.mtimeMs+'"'
  if(req.headers['if-none-match']===etag){res.writeHead(304);return res.end()}
  const headers={'Content-Type':types[key.split('.').pop()],'Cache-Control':'no-cache','ETag':etag,'Content-Length':st.size}

@@ -96,3 +96,17 @@ These readings on 25 December 2026 reproduced the four motion tables, 29 head ri
 | `Neutral_FR.bvh` | `f46ca526027a3654c8939a0123413f6008906fb32125d5e885eafcaa830831cb` |
 | `base.obj` | `8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c` |
 | Skin fingerprint | `fbfcc1b916876228bad05a9c67df351163bf55240f71ec27c39f5ea55a2d4f8f` |
+
+## Kestrel
+
+Press K outdoors to try the procedural Kestrel body. The fitted suit is a separate build input. A single project illustration was converted to a static mesh with [Meshy 7.5 through fal](https://fal.ai/models/meshy/v7.5/image-to-3d). Manhattan fits the body, estimates joints and weights, packs the textures and supplies all motion. No animation clips are required.
+
+For the exact suit, obtain the authorized original static GLB from its owner. Keep the artwork, model, provider responses and fitted output outside the checkout. With Python 3 and NumPy 2.3.4 installed, create the `../authorized/swing/` folder and run
+
+```sh
+python sources/fit.py ../authorized/kestrel-meshy.glb --face=+z --out ../authorized/swing/fitmesh.bin
+node tools/assets.cjs status ../authorized --only swing/fitmesh.bin
+node tools/assets.cjs build ../Manhattan-Suit ../authorized --only swing/fitmesh.bin
+```
+
+The original has 38,728 vertices and 62,000 triangles. The tool checks the exact output digest. To use your own design in a fork, start with a Y-up static A- or T-pose GLB. Review its rights and replace the suit entry in `tools/assets.json` with the new size, SHA-256 and credits. The [full web build](../MISSING_ASSETS.md#what-the-patch-build-adds) requires the other 33 optional inputs too.

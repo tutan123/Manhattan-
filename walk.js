@@ -20,6 +20,8 @@ function controls(k){
  const rally=k.rally=window.CityRally?.(k)
  const right=Math.PI*.495,sound=citySound(k)
  let flight=false,rise=null,boost=0,landRequest=0,restoreHelp,touchdown=null
+ let kestrel=null
+ const swingInput=()=>!!(kestrel||k.kestrel?.busy)
  const altitudeHint=$('alt-help'),usualHint=altitudeHint.innerHTML
  const flyButton=$('fly'),help=$('alt'),alt=$('height')
  let routeTime=0,lastStop=-1,insideCar=false
@@ -1116,7 +1118,7 @@ function controls(k){
    pose()
  }
  function useTransit(){
-   if(cycle||rink?.active)return
+   if(swingInput()||cycle||rink?.active)return
    if(skiff){dockLake();return}
    if(boatAtPier()){rideLake();return}
    if(coach){bus.request();return}
@@ -1359,6 +1361,7 @@ function controls(k){
  }
  function drive(id,local=0,fromAir=false){
    if(!window.CityMotor||!k.world)return false
+   if(kestrel&&!k.kestrel?.leave(true))return false
    let seed
    if(fromAir){
      // Find a nearby lane with clear tyres and no overlapping traffic.
@@ -1453,6 +1456,7 @@ function controls(k){
    return true
  }
  function requestDrive(){
+   if(swingInput())return
    if(openWater(true))$('drive').blur()
    else toggleDrive()
  }
@@ -1501,8 +1505,8 @@ function controls(k){
      return {standby:await reserve.prepare(true),vehicle:reserve}
    }
  }
- function mode(on){
-  grounded();motor?.cancel()
+ function mode(on,retainCar=false){
+  grounded();if(!retainCar)motor?.cancel()
   stairWay?.release()
   flight=k.flying=on;k.cruising=false;rise=null;boost=0;keys.clear()
   landRequest++;clearTimeout(restoreHelp);altitudeHint.innerHTML=usualHint
@@ -1512,6 +1516,7 @@ function controls(k){
   help.hidden=!on
  }
  function fly(x1,z1,altitude=146,direction=0,tilt=-.45,fov=74){
+   if(kestrel&&!k.kestrel?.leave(true))return false
    if(driveHelp?.open)driveHelp.close()
   leaveBike();leaveLake();leaveBus();endLift();leaveWheel();leaveFerry()
   if(k.tram?.riding){k.tram.exit();insideCar=false}
@@ -1639,7 +1644,7 @@ function controls(k){
    else altitudeNote('Fly closer to a street or path to land')
  }
  function toggleFlight(){
-  if(k.arrival?.active)return
+  if(swingInput()||k.arrival?.active)return
   if(motor?.driving){
     fly(x,z,Math.max(eye+8,(k.height?.(x,z)||0)+11),yaw,-.38,70)
     history.replaceState(null,'','#'+k.directory.viewCode());flyButton.blur();return
@@ -1764,8 +1769,97 @@ function controls(k){
   const {i,j,dx,dz}=corridor(x,z)
   return 1.655+(k.sohoGrade||0)+(k.crossingHeight?.(x,z)??(dx<map.W[i]-3.34||dz<map.H[j]-3.3?-.145:0))
  }
+ // Kestrel owns the camera while the city keeps using the player's real
+ // location for the listener, minimap, saved views and streamed streets.
+ // Never cancel a job or skip an ongoing boarding/dismount animation.
+ function kestrelBlocked(){
+   if(kestrel)return ''
+   if(touchdown||k.arrival?.active)return 'Wait for arrival'
+   if(k.photo?.active)return 'Close the camera first'
+   if(k.fares?.active)return 'Finish or end your activity first'
+   if(motor?.driving)return 'Get out of the car first'
+   if(cycle||bike?.riding||bike?.changing)return 'Step off the bike first'
+   if(passenger)return 'Step off the ferry first'
+   if(insideCar||k.tram?.riding||skiff||wheel||coach)return 'Leave the ride first'
+   if(rally?.active||hoops?.active||rink?.active)return 'Leave the game first'
+   if(scope)return 'Step back from the viewer'
+   if(seated)return 'Stand up first'
+   if(lift||chooser)return 'Leave the elevator first'
+   if(stairWay?.active)return 'Finish the stairs first'
+   if(!flight){
+     const height=eye-(k.height?.(x,z)??0)
+     if(interior(x,z)||height<.92||height<4&&k.world?.marks?.roofed?.(x,z))return 'Step outside first'
+   }
+   return ''
+ }
+ function kestrelOrigin(){
+   // The third-person camera may be several metres behind the walker.
+   // Convert eye level to the rig's lower-chest pivot, preserving a jump.
+   const terrain=k.height?.(x,z)??0,floor=flight?terrain:eye-1.655
+   const grounded=!flight&&!stride.air
+   const y=flight?Math.max(terrain+1.15,eye-.505):floor+1.15+stride.height
+   return {x,z,yaw,pitch,y,floor,grounded,onRoof:grounded&&floor>terrain+.92}
+ }
+ function beginKestrel(){
+   if(kestrel)return true
+   if(kestrelBlocked())return false
+   kestrel={fov:cam.fov}
+   follow?.hide();clearSelection();touch=null;walk=0
+   mode(true,true)
+   // Clear world prompts once, before the new HUD is presented.
+   offerLift();offerScope();offerBooth();localActivities()
+   dockOffer=busStop=riverStop=null
+   showBike();showBus();transitHint(-1,'')
+   lastLabel='';k.shadowDirty=true;k.lens?.smooth?.reset?.()
+   return true
+ }
+ function followSwing(X,Z,H,A,P){
+   x=X;z=Z;eye=H;yaw=A;pitch=P
+   if(k.parkedCar&&(k.parkedCar.x-x)**2+(k.parkedCar.z-z)**2>86*86)motor?.cancel()
+ }
+ function kestrelLanding(X,Z,H,A){
+   // Landing() can search over a hundred metres for a flight descent.
+   // A local switch must stay right here. Allow a small sidestep around
+   // a moving vehicle, or retain free flight if the tile is not walkable.
+   for(const r of [0,.52,1.12,1.77,2.34]){
+     const n=r===0?1:12
+     for(let i=0;i<n;i++){
+       const a=A+i*Math.PI*2/n
+       x=X+r*Math.sin(a);z=Z-r*Math.cos(a);eye=H
+       cam.position.set(x,eye,z)
+       if(inDistrict(x,z)){
+         if(interior(x,z)||k.blocks.some(([a,b,r])=>(x-a)**2+(z-b)**2<(r+.25)**2))continue
+         if(k.world?.motion?.a?.blocked?.(x,z,.34))continue
+         const move=k.world?.motion?.v?.collide?.(x,z,.35)
+         if(move&&Math.hypot(move[0]-x,move[1]-z)>.01)continue
+       }else if(!k.world?.landingSite(x,z))continue
+       eye=level()
+       // A kerb is walkable. A bench, car roof or ledge is not a step.
+       if(!Number.isFinite(eye)||Math.abs(eye-H)>.42)continue
+       cam.position.set(x,eye,z)
+       if(valid(x,z))return true
+     }
+   }
+   return false
+ }
+ function endKestrel({x:X,z:Z,eye:H,yaw:A,pitch:P,land}){
+   if(!kestrel)return flight?'fly':'walk'
+   const fov=kestrel.fov
+   kestrel=null
+   const walking=land&&kestrelLanding(X,Z,H,A)
+   if(!walking){
+     x=X;z=Z;eye=Math.max(H,(k.height?.(x,z)??0)+1.4)
+   }
+   yaw=A;pitch=clamp(P,-right,right);walk=0;touch=null
+   mode(!walking,true)
+   cam.fov=fov;cam.updateProjectionMatrix()
+   k.lens?.smooth?.reset?.()
+   lastLabel='';k.shadowDirty=true;pose()
+   return walking?'walk':'fly'
+ }
  let lastLabel=''
  function pose(){
+  if(kestrel)return
   if(motor?.driving)syncDrive()
   else if(scope){
     const {s,pan,tilt}=scope
@@ -1809,6 +1903,7 @@ function controls(k){
   }
  }
  function go(X,Z,Y=0,P=.1,F=65,deck=0){
+  if(kestrel&&!k.kestrel?.leave(true))return false
   grounded();follow?.hide()
    if(driveHelp?.open)driveHelp.close()
   // A nearby dismount, seat or sidewalk visit should keep a parked car
@@ -1834,9 +1929,9 @@ function controls(k){
  stops.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=name;b.title=name+' ('+(i+1)+')';b.onclick=()=>{place(i);b.blur()};$('spots').append(b)})
  const update=(reset=true)=>{if(reset)keys.clear();document.body.classList.toggle('active',!!document.pointerLockElement||free)}
  document.onpointerlockchange=()=>{if(!document.pointerLockElement)closeChooser();free=false;update(!document.pointerLockElement)};document.onpointerlockerror=()=>{free=true;update(false)}
- el.onclick=e=>{if(chooser||e.pointerType==='touch'||document.pointerLockElement||free)return;try{el.requestPointerLock()?.catch(()=>{free=true;update(false)})}catch{free=true;update(false)}}
+ el.onclick=e=>{if(swingInput()||chooser||e.pointerType==='touch'||document.pointerLockElement||free)return;try{el.requestPointerLock()?.catch(()=>{free=true;update(false)})}catch{free=true;update(false)}}
  function look(dx,dy){
-  if(chooser||k.arrival?.active)return
+  if(swingInput()||chooser||k.arrival?.active)return
   const scale=cam.fov*.000039
   if(hoops?.active){if(!icePaused())hoops.look(dx*scale,dy*scale);return}
   if(rally?.active){if(!icePaused())rally.look(dx*scale,dy*scale);return}
@@ -1857,8 +1952,9 @@ function controls(k){
   yaw+=dx*scale;pitch=clamp(pitch-dy*scale,-right,right)
  }
  document.onmousemove=e=>{if(document.pointerLockElement||free)look(e.movementX,e.movementY)}
- el.onwheel=e=>{if(hoops?.active||rally?.active)return;if(motor?.driving){if(motor.state.tour)k.cabView?.magnify(e.deltaY);else motor.zoom(e.deltaY);return}if(scope){setPower(cam.fov*Math.exp(e.deltaY*.00135));return}if(chooser){if(e.deltaY)highlight(chooser.index+Math.sign(e.deltaY));return}if(!lift){cam.fov=clamp(cam.fov+e.deltaY*.032,22,85);cam.updateProjectionMatrix()}}
+ el.onwheel=e=>{if(swingInput()||hoops?.active||rally?.active)return;if(motor?.driving){if(motor.state.tour)k.cabView?.magnify(e.deltaY);else motor.zoom(e.deltaY);return}if(scope){setPower(cam.fov*Math.exp(e.deltaY*.00135));return}if(chooser){if(e.deltaY)highlight(chooser.index+Math.sign(e.deltaY));return}if(!lift){cam.fov=clamp(cam.fov+e.deltaY*.032,22,85);cam.updateProjectionMatrix()}}
  el.onpointerdown=e=>{
+   if(swingInput())return
    if(rally?.active&&e.button===0&&e.pointerType!=='touch'&&!icePaused()){rally.press();return}
    if(hoops?.active&&e.button===0&&!icePaused()){
      if(!document.pointerLockElement)el.setPointerCapture?.(e.pointerId)
@@ -1889,7 +1985,17 @@ function controls(k){
   }
   if(k.arrival?.active){if(e.code==='Escape')k.arrival.finish();return}
   if(k.photo?.active){k.photo.key(e);return}
+  if(k.kestrel?.busy&&e.code!=='KeyM')return
   if(!driveHelp?.open&&!k.directory?.open&&k.menu?.key(e)){hoops?.cancel();return}
+  if(kestrel){
+    if(k.directory?.open||e.ctrlKey||e.metaKey||e.altKey||e.target?.tagName==='INPUT')return
+    if(e.code==='KeyI'||e.key==='?'||e.code==='Slash'&&e.shiftKey){
+      e.preventDefault()
+      if(!e.repeat)window.CityHome?.pause('controls')
+      return
+    }
+    if(!['KeyH','KeyG','KeyM','Escape'].includes(e.code))return
+  }
   if(k.fares?.key(e))return
   if(motor?.driving&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!k.directory?.open&&
      (e.key==='?'||e.code==='Slash'&&e.shiftKey||e.code==='KeyI')){
@@ -1979,7 +2085,7 @@ function controls(k){
  }
  onblur=()=>{hoops?.cancel();free=false;requestJump=heldJump=false;update()}
  for(const btn of document.querySelectorAll('[data-key]')){
-   btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)}
+   btn.onpointerdown=e=>{if(swingInput())return;btn.setPointerCapture(e.pointerId);keys.add(btn.dataset.key)}
    btn.onlostpointercapture=()=>keys.delete(btn.dataset.key)
  }
  function translate(dx,dz){
@@ -2015,6 +2121,7 @@ function controls(k){
   walk+=Math.hypot(X-x,Z-z);x=X;z=Z
  }
  function move(dt,seconds){
+  if(kestrel)return
   if(rally?.active){
     if(!icePaused())placePaddle(rally.move(dt,keys))
     return
@@ -2141,7 +2248,11 @@ function controls(k){
   }
   footStep(dt,f,r,run)
  }
- const fromHash=()=>{if(!(k.directory?.travel||k.directory?.jump)?.(location.hash.slice(1)))place(+(location.hash.slice(1)||1)-1)}
+ const fromHash=()=>{
+   const swing=window.walk&&k.kestrel&&window.CityKestrel?.stop?.(location.hash)
+   if(swing){k.kestrel.enter(swing);return}
+   if(!(k.directory?.travel||k.directory?.jump)?.(location.hash.slice(1)))place(+(location.hash.slice(1)||1)-1)
+ }
  // main.js reads the current hash once the directory and initial area
  // exist. A later history change must wait until the live frame loop owns
  // travel, including game launches and landing validation.
@@ -2160,9 +2271,11 @@ function controls(k){
  fromHash()
  return {releaseCursor,changeView,follow:()=>follow,getThird:()=>third&&!rink?.active&&!hoops?.active&&!rally?.active,onFoot,drive,leaveTour,prepareDrive,driveCode:()=>motor?.code(),motor:()=>motor,fly,toggleFlight,landing,sit,chairs,useTram,useTransit,sail,rideWheel,rideCode,useLift,drawLift,
   bikeAfter,useBike,busAfter,useBus,lakeAfter,rideLake,boardCab,cabTick,aimScope,scopeCode,stairState:()=>stairWay?.state()??null,
+  kestrelOrigin,kestrelBlocked,beginKestrel,followSwing,endKestrel,
   liftChoices:()=>chooser?.rows.map(s=>s.call.toFloor)??[],
   liftState:()=>lift?{site:lift.site.name,ride:lift.call,progress:lift.progress,opening:lift.opening,express:!!lift.express}:null,
   snap(){
+    if(kestrel)return
     if(touchdown)return confirmGround()
     if(!rally?.active&&!hoops?.active&&!rink?.active&&!motor?.driving&&!seated&&!coach&&!skiff&&!cycle&&!flight&&!lift&&!wheel&&!scope)eye=level()
     lastLabel="";pose()
